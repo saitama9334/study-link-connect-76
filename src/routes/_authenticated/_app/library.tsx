@@ -17,10 +17,14 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import {
   Folder, FolderPlus, FileText, Link as LinkIcon, Upload, Trash2, ExternalLink, Inbox, Loader2,
-  Search, X, Tag as TagIcon, Share2, Eye, Users,
+  Search, X, Tag as TagIcon, Share2, Eye, Users, MessageSquare, MessagesSquare,
 } from "lucide-react";
 import { SUBJECTS } from "@/lib/constants";
 import { PdfPreview } from "@/components/library/PdfPreview";
+import { ItemNotes } from "@/components/library/ItemNotes";
+import { extractPdfText } from "@/lib/pdfExtract";
+import { logActivity } from "@/lib/activity";
+import { Link as RouterLink } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authenticated/_app/library")({
   head: () => ({ meta: [{ title: "My Library — StudyLink" }] }),
@@ -40,6 +44,7 @@ type Item = {
   file_size: number | null;
   mime_type: string | null;
   tags: string[];
+  pdf_text: string | null;
   created_at: string;
 };
 type Share = {
@@ -48,6 +53,7 @@ type Share = {
   recipient_id: string;
   folder_id: string | null;
   item_id: string | null;
+  permission: "view" | "comment";
 };
 type Profile = { id: string; display_name: string | null; avatar_url: string | null };
 
@@ -131,8 +137,10 @@ function LibraryPage() {
     if (tagFilter !== "all" && !(it.tags ?? []).includes(tagFilter)) return false;
     if (search.trim()) {
       const q = search.toLowerCase();
-      const hay = [it.title, it.description ?? "", it.url ?? "", ...(it.tags ?? [])]
-        .join(" ").toLowerCase();
+      const hay = [
+        it.title, it.description ?? "", it.url ?? "",
+        ...(it.tags ?? []), it.pdf_text ?? "",
+      ].join(" ").toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -169,7 +177,7 @@ function LibraryPage() {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search title, notes, tags, URL…"
+            placeholder="Search title, notes, tags, URL, PDF contents…"
             className="pl-9"
           />
           {search && (
@@ -239,16 +247,25 @@ function LibraryPage() {
             </Card>
           ) : (
             <ul className="space-y-2">
-              {filtered.map((it) => (
-                <ItemRow
-                  key={it.id}
-                  item={it}
-                  folders={ownFolders}
-                  isOwner={it.user_id === userId}
-                  onChanged={() => qc.invalidateQueries({ queryKey: ["library-items"] })}
-                  userId={userId}
-                />
-              ))}
+              {filtered.map((it) => {
+                const itemShare = shares.find((s) => s.recipient_id === userId && s.item_id === it.id);
+                const folderShare = shares.find((s) => s.recipient_id === userId && s.folder_id === it.folder_id);
+                const isOwner = it.user_id === userId;
+                const canComment = isOwner ||
+                  itemShare?.permission === "comment" ||
+                  folderShare?.permission === "comment";
+                return (
+                  <ItemRow
+                    key={it.id}
+                    item={it}
+                    folders={ownFolders}
+                    isOwner={isOwner}
+                    canComment={canComment}
+                    onChanged={() => qc.invalidateQueries({ queryKey: ["library-items"] })}
+                    userId={userId}
+                  />
+                );
+              })}
             </ul>
           )}
         </section>
@@ -291,6 +308,16 @@ function FolderRow({
         label={folder.name}
         count={count}
       />
+      <RouterLink
+        to="/messages"
+        search={{ folder: folder.id } as never}
+        className="shrink-0 opacity-0 group-hover:opacity-100"
+        title="Folder chat"
+      >
+        <Button size="icon" variant="ghost" className="h-8 w-8">
+          <MessagesSquare className="h-3.5 w-3.5 text-muted-foreground" />
+        </Button>
+      </RouterLink>
       <ShareDialog scope={{ kind: "folder", id: folder.id, name: folder.name }} userId={userId}>
         <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0 opacity-0 group-hover:opacity-100" title="Share folder">
           <Share2 className="h-3.5 w-3.5 text-muted-foreground" />
@@ -313,13 +340,14 @@ function FolderRow({
 }
 
 function ItemRow({
-  item, folders, isOwner, onChanged, userId,
+  item, folders, isOwner, canComment, onChanged, userId,
 }: {
-  item: Item; folders: Folder[]; isOwner: boolean;
+  item: Item; folders: Folder[]; isOwner: boolean; canComment: boolean;
   onChanged: () => void; userId: string | null;
 }) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -347,7 +375,8 @@ function ItemRow({
     if (!confirm(`Delete "${item.title}"?`)) return;
     if (item.storage_path) await supabase.storage.from("library").remove([item.storage_path]);
     const { error } = await supabase.from("library_items").delete().eq("id", item.id);
-    if (error) toast.error(error.message); else onChanged();
+    if (error) toast.error(error.message);
+    else { onChanged(); logActivity("delete_item", { itemId: item.id, metadata: { title: item.title } }); }
   }
 
   return (
@@ -391,6 +420,9 @@ function ItemRow({
             <Button size="icon" variant="ghost" onClick={openPreview} disabled={busy} className="h-8 w-8" title={item.type === "pdf" ? "Preview" : "Open link"}>
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : item.type === "pdf" ? <Eye className="h-4 w-4" /> : <ExternalLink className="h-4 w-4" />}
             </Button>
+            <Button size="icon" variant="ghost" onClick={() => setNotesOpen(true)} className="h-8 w-8" title="Collaborative notes">
+              <MessageSquare className="h-4 w-4" />
+            </Button>
             {isOwner && (
               <>
                 <Button size="icon" variant="ghost" onClick={() => setEditOpen(true)} className="h-8 w-8" title="Edit tags & notes">
@@ -411,11 +443,28 @@ function ItemRow({
       {isOwner && <EditItemDialog open={editOpen} onOpenChange={setEditOpen} item={item} onDone={onChanged} />}
 
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-        <DialogContent className="max-w-5xl p-4">
+        <DialogContent className="max-w-6xl p-4">
           <DialogHeader>
             <DialogTitle className="truncate pr-6">{item.title}</DialogTitle>
           </DialogHeader>
-          {previewUrl && <PdfPreview url={previewUrl} />}
+          <div className="grid gap-3 md:grid-cols-[1fr_320px]">
+            <div>{previewUrl && <PdfPreview url={previewUrl} />}</div>
+            <div className="hidden h-[80vh] overflow-hidden rounded-lg border md:block">
+              <ItemNotes itemId={item.id} userId={userId} canComment={canComment} />
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={notesOpen} onOpenChange={setNotesOpen}>
+        <DialogContent className="max-w-lg p-0">
+          <DialogHeader className="px-4 pt-4">
+            <DialogTitle className="truncate pr-6">{item.title}</DialogTitle>
+            <DialogDescription>Collaborative notes with attribution and timestamps.</DialogDescription>
+          </DialogHeader>
+          <div className="h-[60vh] overflow-hidden border-t">
+            <ItemNotes itemId={item.id} userId={userId} canComment={canComment} />
+          </div>
         </DialogContent>
       </Dialog>
     </>
@@ -454,6 +503,13 @@ function EditItemDialog({
         tags,
       }).eq("id", item.id);
       if (error) throw error;
+      const before = new Set(item.tags ?? []);
+      const after = new Set(tags);
+      const added = tags.filter((t) => !before.has(t));
+      const removed = (item.tags ?? []).filter((t) => !after.has(t));
+      if (added.length || removed.length) {
+        await logActivity("tag_item", { itemId: item.id, metadata: { added, removed, title: item.title } });
+      }
     },
     onSuccess: () => { toast.success("Saved"); onOpenChange(false); onDone(); },
     onError: (e: Error) => toast.error(e.message),
@@ -560,24 +616,51 @@ function ShareDialog({
   });
 
   const shared = sharesQ.data ?? [];
-  const sharedIds = new Set(shared.map((s) => s.recipient_id));
+  
 
-  async function toggle(recipientId: string) {
-    const existing = shared.find((s) => s.recipient_id === recipientId);
-    if (existing) {
-      const { error } = await supabase.from("library_shares").delete().eq("id", existing.id);
-      if (error) return toast.error(error.message);
-      toast.success("Removed access");
-    } else {
-      const { error } = await supabase.from("library_shares").insert({
-        owner_id: userId!,
-        recipient_id: recipientId,
-        folder_id: scope.kind === "folder" ? scope.id : null,
-        item_id: scope.kind === "item" ? scope.id : null,
-      });
-      if (error) return toast.error(error.message);
-      toast.success("Shared");
-    }
+  async function shareWith(recipientId: string, permission: "view" | "comment") {
+    const { error } = await supabase.from("library_shares").insert({
+      owner_id: userId!,
+      recipient_id: recipientId,
+      folder_id: scope.kind === "folder" ? scope.id : null,
+      item_id: scope.kind === "item" ? scope.id : null,
+      permission,
+    });
+    if (error) return toast.error(error.message);
+    toast.success("Shared");
+    await logActivity(scope.kind === "folder" ? "share_folder" : "share_item", {
+      folderId: scope.kind === "folder" ? scope.id : null,
+      itemId: scope.kind === "item" ? scope.id : null,
+      recipientId,
+      metadata: { name: scope.name, permission },
+    });
+    qc.invalidateQueries({ queryKey: ["shares-for", scope.kind, scope.id] });
+    qc.invalidateQueries({ queryKey: ["library-shares"] });
+  }
+
+  async function updatePermission(shareId: string, permission: "view" | "comment", recipientId: string) {
+    const { error } = await supabase.from("library_shares").update({ permission }).eq("id", shareId);
+    if (error) return toast.error(error.message);
+    await logActivity("update_share", {
+      folderId: scope.kind === "folder" ? scope.id : null,
+      itemId: scope.kind === "item" ? scope.id : null,
+      recipientId,
+      metadata: { name: scope.name, permission },
+    });
+    qc.invalidateQueries({ queryKey: ["shares-for", scope.kind, scope.id] });
+    qc.invalidateQueries({ queryKey: ["library-shares"] });
+  }
+
+  async function removeShare(shareId: string, recipientId: string) {
+    const { error } = await supabase.from("library_shares").delete().eq("id", shareId);
+    if (error) return toast.error(error.message);
+    toast.success("Removed access");
+    await logActivity("unshare", {
+      folderId: scope.kind === "folder" ? scope.id : null,
+      itemId: scope.kind === "item" ? scope.id : null,
+      recipientId,
+      metadata: { name: scope.name },
+    });
     qc.invalidateQueries({ queryKey: ["shares-for", scope.kind, scope.id] });
     qc.invalidateQueries({ queryKey: ["library-shares"] });
   }
@@ -602,7 +685,7 @@ function ShareDialog({
               <p className="py-6 text-center text-sm text-muted-foreground">No students found</p>
             ) : (
               (peopleQ.data ?? []).map((p) => {
-                const isShared = sharedIds.has(p.id);
+                const existing = shared.find((s) => s.recipient_id === p.id);
                 return (
                   <div key={p.id} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 hover:bg-accent">
                     <div className="flex min-w-0 items-center gap-2">
@@ -611,9 +694,25 @@ function ShareDialog({
                       </div>
                       <span className="truncate text-sm">{p.display_name ?? "Unnamed"}</span>
                     </div>
-                    <Button size="sm" variant={isShared ? "secondary" : "outline"} onClick={() => toggle(p.id)}>
-                      {isShared ? "Shared ✓" : "Share"}
-                    </Button>
+                    {existing ? (
+                      <div className="flex items-center gap-1">
+                        <Select value={existing.permission} onValueChange={(v) => updatePermission(existing.id, v as "view" | "comment", p.id)}>
+                          <SelectTrigger className="h-8 w-[120px] text-xs"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="view">Can view</SelectItem>
+                            <SelectItem value="comment">Can add notes</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => removeShare(existing.id, p.id)} title="Remove access">
+                          <X className="h-4 w-4 text-muted-foreground" />
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-1">
+                        <Button size="sm" variant="outline" onClick={() => shareWith(p.id, "view")}>View</Button>
+                        <Button size="sm" onClick={() => shareWith(p.id, "comment")}>+ Notes</Button>
+                      </div>
+                    )}
                   </div>
                 );
               })
@@ -636,8 +735,9 @@ function NewFolderDialog({ userId, onDone }: { userId: string | null; onDone: ()
     mutationFn: async () => {
       if (!userId) throw new Error("Not signed in");
       if (!name.trim()) throw new Error("Name required");
-      const { error } = await supabase.from("library_folders").insert({ user_id: userId, name: name.trim(), color });
+      const { data: inserted, error } = await supabase.from("library_folders").insert({ user_id: userId, name: name.trim(), color }).select("id").single();
       if (error) throw error;
+      if (inserted?.id) await logActivity("create_folder", { folderId: inserted.id, metadata: { name: name.trim() } });
     },
     onSuccess: () => { toast.success("Folder created"); setName(""); setOpen(false); onDone(); },
     onError: (e: Error) => toast.error(e.message),
@@ -674,12 +774,13 @@ function AddLinkDialog({ userId, folderId, onDone }: { userId: string | null; fo
       const t = title.trim(), u = url.trim();
       if (!t) throw new Error("Title required");
       try { new URL(u); } catch { throw new Error("Enter a valid URL"); }
-      const { error } = await supabase.from("library_items").insert({
+      const { data: inserted, error } = await supabase.from("library_items").insert({
         user_id: userId, folder_id: folderId, type: "link",
         title: t.slice(0, 200), url: u.slice(0, 2000),
         description: description.trim().slice(0, 1000) || null,
-      });
+      }).select("id").single();
       if (error) throw error;
+      if (inserted?.id) await logActivity("save_link", { itemId: inserted.id, folderId, metadata: { title: t, url: u } });
     },
     onSuccess: () => {
       toast.success("Link saved");
@@ -728,14 +829,20 @@ function UploadPdfDialog({ userId, folderId, onDone }: { userId: string | null; 
       const path = `${userId}/${crypto.randomUUID()}-${file.name.replace(/[^\w.\-]+/g, "_")}`;
       const up = await supabase.storage.from("library").upload(path, file, { contentType: "application/pdf" });
       if (up.error) throw up.error;
-      const { error } = await supabase.from("library_items").insert({
+      // Extract searchable text from the PDF on the client
+      const pdfText = await extractPdfText(file);
+      const { data: inserted, error } = await supabase.from("library_items").insert({
         user_id: userId, folder_id: folderId, type: "pdf",
         title: t, storage_path: path, file_size: file.size, mime_type: file.type,
         description: description.trim().slice(0, 1000) || null,
-      });
+        pdf_text: pdfText || null,
+      }).select("id").single();
       if (error) {
         await supabase.storage.from("library").remove([path]);
         throw error;
+      }
+      if (inserted?.id) {
+        await logActivity("upload_pdf", { itemId: inserted.id, folderId, metadata: { title: t, size: file.size } });
       }
     },
     onSuccess: () => {

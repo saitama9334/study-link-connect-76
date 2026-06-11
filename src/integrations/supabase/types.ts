@@ -14,6 +14,150 @@ export type Database = {
   }
   public: {
     Tables: {
+      activity_events: {
+        Row: {
+          created_at: string
+          folder_id: string | null
+          id: string
+          item_id: string | null
+          metadata: Json
+          recipient_id: string | null
+          type: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          folder_id?: string | null
+          id?: string
+          item_id?: string | null
+          metadata?: Json
+          recipient_id?: string | null
+          type: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          folder_id?: string | null
+          id?: string
+          item_id?: string | null
+          metadata?: Json
+          recipient_id?: string | null
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activity_events_folder_id_fkey"
+            columns: ["folder_id"]
+            isOneToOne: false
+            referencedRelation: "library_folders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_events_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "library_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conversation_members: {
+        Row: {
+          conversation_id: string
+          last_read_at: string
+          user_id: string
+        }
+        Insert: {
+          conversation_id: string
+          last_read_at?: string
+          user_id: string
+        }
+        Update: {
+          conversation_id?: string
+          last_read_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_members_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conversations: {
+        Row: {
+          created_at: string
+          created_by: string
+          folder_id: string | null
+          id: string
+          kind: Database["public"]["Enums"]["conversation_kind"]
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          folder_id?: string | null
+          id?: string
+          kind: Database["public"]["Enums"]["conversation_kind"]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          folder_id?: string | null
+          id?: string
+          kind?: Database["public"]["Enums"]["conversation_kind"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversations_folder_id_fkey"
+            columns: ["folder_id"]
+            isOneToOne: false
+            referencedRelation: "library_folders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      item_notes: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          id: string
+          item_id: string
+          updated_at: string
+        }
+        Insert: {
+          author_id: string
+          body: string
+          created_at?: string
+          id?: string
+          item_id: string
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          id?: string
+          item_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "item_notes_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "library_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       library_folders: {
         Row: {
           color: string | null
@@ -49,6 +193,8 @@ export type Database = {
           folder_id: string | null
           id: string
           mime_type: string | null
+          pdf_text: string | null
+          search_tsv: unknown
           storage_path: string | null
           tags: string[]
           title: string
@@ -64,6 +210,8 @@ export type Database = {
           folder_id?: string | null
           id?: string
           mime_type?: string | null
+          pdf_text?: string | null
+          search_tsv?: unknown
           storage_path?: string | null
           tags?: string[]
           title: string
@@ -79,6 +227,8 @@ export type Database = {
           folder_id?: string | null
           id?: string
           mime_type?: string | null
+          pdf_text?: string | null
+          search_tsv?: unknown
           storage_path?: string | null
           tags?: string[]
           title?: string
@@ -104,6 +254,7 @@ export type Database = {
           id: string
           item_id: string | null
           owner_id: string
+          permission: Database["public"]["Enums"]["share_permission"]
           recipient_id: string
         }
         Insert: {
@@ -112,6 +263,7 @@ export type Database = {
           id?: string
           item_id?: string | null
           owner_id: string
+          permission?: Database["public"]["Enums"]["share_permission"]
           recipient_id: string
         }
         Update: {
@@ -120,6 +272,7 @@ export type Database = {
           id?: string
           item_id?: string | null
           owner_id?: string
+          permission?: Database["public"]["Enums"]["share_permission"]
           recipient_id?: string
         }
         Relationships: [
@@ -135,6 +288,38 @@ export type Database = {
             columns: ["item_id"]
             isOneToOne: false
             referencedRelation: "library_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      messages: {
+        Row: {
+          body: string
+          conversation_id: string
+          created_at: string
+          id: string
+          sender_id: string
+        }
+        Insert: {
+          body: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          sender_id: string
+        }
+        Update: {
+          body?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
             referencedColumns: ["id"]
           },
         ]
@@ -192,10 +377,23 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      can_comment_item: {
+        Args: { _item: string; _user: string }
+        Returns: boolean
+      }
+      can_view_item: {
+        Args: { _item: string; _user: string }
+        Returns: boolean
+      }
+      is_conversation_member: {
+        Args: { _conv: string; _user: string }
+        Returns: boolean
+      }
     }
     Enums: {
+      conversation_kind: "dm" | "folder"
       library_item_type: "pdf" | "link"
+      share_permission: "view" | "comment"
       skill_level: "beginner" | "intermediate" | "advanced"
     }
     CompositeTypes: {
@@ -324,7 +522,9 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      conversation_kind: ["dm", "folder"],
       library_item_type: ["pdf", "link"],
+      share_permission: ["view", "comment"],
       skill_level: ["beginner", "intermediate", "advanced"],
     },
   },
