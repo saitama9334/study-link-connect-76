@@ -71,12 +71,7 @@ export function PdfPreview({ url }: { url: string }) {
           </ScrollArea>
 
           {/* Main page */}
-          <ScrollArea
-            className="flex-1"
-            ref={(el) => {
-              if (el && containerWidth === 0) setContainerWidth(el.clientWidth - 32);
-            }}
-          >
+          <ScrollArea className="flex-1">
             <div className="flex justify-center p-4">
               <Page
                 pageNumber={page}
