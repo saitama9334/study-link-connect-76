@@ -177,7 +177,7 @@ function LibraryPage() {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search title, notes, tags, URL…"
+            placeholder="Search title, notes, tags, URL, PDF contents…"
             className="pl-9"
           />
           {search && (
