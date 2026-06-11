@@ -569,13 +569,12 @@ function ShareDialog({
       if (error) return toast.error(error.message);
       toast.success("Removed access");
     } else {
-      const payload: Record<string, string | null> = {
+      const { error } = await supabase.from("library_shares").insert({
         owner_id: userId!,
         recipient_id: recipientId,
         folder_id: scope.kind === "folder" ? scope.id : null,
         item_id: scope.kind === "item" ? scope.id : null,
-      };
-      const { error } = await supabase.from("library_shares").insert(payload);
+      });
       if (error) return toast.error(error.message);
       toast.success("Shared");
     }
