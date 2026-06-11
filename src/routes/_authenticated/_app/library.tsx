@@ -668,7 +668,7 @@ function ShareDialog({
               <p className="py-6 text-center text-sm text-muted-foreground">No students found</p>
             ) : (
               (peopleQ.data ?? []).map((p) => {
-                const isShared = sharedIds.has(p.id);
+                const existing = shared.find((s) => s.recipient_id === p.id);
                 return (
                   <div key={p.id} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 hover:bg-accent">
                     <div className="flex min-w-0 items-center gap-2">
@@ -677,12 +677,29 @@ function ShareDialog({
                       </div>
                       <span className="truncate text-sm">{p.display_name ?? "Unnamed"}</span>
                     </div>
-                    <Button size="sm" variant={isShared ? "secondary" : "outline"} onClick={() => toggle(p.id)}>
-                      {isShared ? "Shared ✓" : "Share"}
-                    </Button>
+                    {existing ? (
+                      <div className="flex items-center gap-1">
+                        <Select value={existing.permission} onValueChange={(v) => updatePermission(existing.id, v as "view" | "comment", p.id)}>
+                          <SelectTrigger className="h-8 w-[120px] text-xs"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="view">Can view</SelectItem>
+                            <SelectItem value="comment">Can add notes</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => removeShare(existing.id, p.id)} title="Remove access">
+                          <X className="h-4 w-4 text-muted-foreground" />
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-1">
+                        <Button size="sm" variant="outline" onClick={() => shareWith(p.id, "view")}>View</Button>
+                        <Button size="sm" onClick={() => shareWith(p.id, "comment")}>+ Notes</Button>
+                      </div>
+                    )}
                   </div>
                 );
               })
+            )}
             )}
           </div>
           {shared.length > 0 && (
