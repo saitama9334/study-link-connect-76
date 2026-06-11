@@ -13,7 +13,6 @@ export function PdfPreview({ url }: { url: string }) {
   const [numPages, setNumPages] = useState(0);
   const [page, setPage] = useState(1);
   const [scale, setScale] = useState(1.1);
-  const [containerWidth, setContainerWidth] = useState(0);
 
   useEffect(() => { setPage(1); }, [url]);
 
