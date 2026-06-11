@@ -137,8 +137,10 @@ function LibraryPage() {
     if (tagFilter !== "all" && !(it.tags ?? []).includes(tagFilter)) return false;
     if (search.trim()) {
       const q = search.toLowerCase();
-      const hay = [it.title, it.description ?? "", it.url ?? "", ...(it.tags ?? [])]
-        .join(" ").toLowerCase();
+      const hay = [
+        it.title, it.description ?? "", it.url ?? "",
+        ...(it.tags ?? []), it.pdf_text ?? "",
+      ].join(" ").toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
