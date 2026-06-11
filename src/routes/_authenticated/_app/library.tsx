@@ -756,12 +756,13 @@ function AddLinkDialog({ userId, folderId, onDone }: { userId: string | null; fo
       const t = title.trim(), u = url.trim();
       if (!t) throw new Error("Title required");
       try { new URL(u); } catch { throw new Error("Enter a valid URL"); }
-      const { error } = await supabase.from("library_items").insert({
+      const { data: inserted, error } = await supabase.from("library_items").insert({
         user_id: userId, folder_id: folderId, type: "link",
         title: t.slice(0, 200), url: u.slice(0, 2000),
         description: description.trim().slice(0, 1000) || null,
-      });
+      }).select("id").single();
       if (error) throw error;
+      if (inserted?.id) await logActivity("save_link", { itemId: inserted.id, folderId, metadata: { title: t, url: u } });
     },
     onSuccess: () => {
       toast.success("Link saved");
