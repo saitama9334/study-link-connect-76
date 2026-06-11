@@ -1,4 +1,5 @@
 import { ArrowRight, Sparkles } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import heroImg from "@/assets/hero-illustration.jpg";
 
@@ -27,12 +28,11 @@ export function Hero() {
           </p>
 
           <div className="mt-8 flex flex-wrap gap-3">
-            <Button size="lg" className="h-12 bg-[image:var(--gradient-hero)] px-6 text-base text-primary-foreground shadow-[var(--shadow-lg)] transition-all hover:translate-y-[-1px] hover:shadow-[var(--shadow-glow)]">
-              Get Started
-              <ArrowRight className="ml-1 h-4 w-4" />
+            <Button asChild size="lg" className="h-12 bg-[image:var(--gradient-hero)] px-6 text-base text-primary-foreground shadow-[var(--shadow-lg)] transition-all hover:translate-y-[-1px] hover:shadow-[var(--shadow-glow)]">
+              <Link to="/auth">Get Started <ArrowRight className="ml-1 h-4 w-4" /></Link>
             </Button>
-            <Button size="lg" variant="outline" className="h-12 px-6 text-base">
-              Learn More
+            <Button asChild size="lg" variant="outline" className="h-12 px-6 text-base">
+              <a href="#features">Learn More</a>
             </Button>
           </div>
 

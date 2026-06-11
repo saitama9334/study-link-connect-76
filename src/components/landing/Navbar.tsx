@@ -20,9 +20,11 @@ export function Navbar() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" className="hidden sm:inline-flex">Log in</Button>
-          <Button size="sm" className="bg-[image:var(--gradient-hero)] text-primary-foreground shadow-[var(--shadow-md)] hover:opacity-95">
-            Get Started
+          <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
+            <Link to="/auth">Log in</Link>
+          </Button>
+          <Button asChild size="sm" className="bg-[image:var(--gradient-hero)] text-primary-foreground shadow-[var(--shadow-md)] hover:opacity-95">
+            <Link to="/auth">Get Started</Link>
           </Button>
         </div>
       </div>
