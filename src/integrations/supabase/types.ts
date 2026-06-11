@@ -50,6 +50,7 @@ export type Database = {
           id: string
           mime_type: string | null
           storage_path: string | null
+          tags: string[]
           title: string
           type: Database["public"]["Enums"]["library_item_type"]
           updated_at: string
@@ -64,6 +65,7 @@ export type Database = {
           id?: string
           mime_type?: string | null
           storage_path?: string | null
+          tags?: string[]
           title: string
           type: Database["public"]["Enums"]["library_item_type"]
           updated_at?: string
@@ -78,6 +80,7 @@ export type Database = {
           id?: string
           mime_type?: string | null
           storage_path?: string | null
+          tags?: string[]
           title?: string
           type?: Database["public"]["Enums"]["library_item_type"]
           updated_at?: string
@@ -90,6 +93,48 @@ export type Database = {
             columns: ["folder_id"]
             isOneToOne: false
             referencedRelation: "library_folders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      library_shares: {
+        Row: {
+          created_at: string
+          folder_id: string | null
+          id: string
+          item_id: string | null
+          owner_id: string
+          recipient_id: string
+        }
+        Insert: {
+          created_at?: string
+          folder_id?: string | null
+          id?: string
+          item_id?: string | null
+          owner_id: string
+          recipient_id: string
+        }
+        Update: {
+          created_at?: string
+          folder_id?: string | null
+          id?: string
+          item_id?: string | null
+          owner_id?: string
+          recipient_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_shares_folder_id_fkey"
+            columns: ["folder_id"]
+            isOneToOne: false
+            referencedRelation: "library_folders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_shares_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "library_items"
             referencedColumns: ["id"]
           },
         ]
