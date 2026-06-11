@@ -1,4 +1,5 @@
 import { ArrowRight } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 
 export function CTA() {
@@ -12,9 +13,8 @@ export function CTA() {
           Join thousands of students learning together on StudyLink. Free to start.
         </p>
         <div className="mt-8">
-          <Button size="lg" className="h-12 bg-background px-7 text-base text-primary hover:bg-background/90">
-            Get Started Free
-            <ArrowRight className="ml-1 h-4 w-4" />
+          <Button asChild size="lg" className="h-12 bg-background px-7 text-base text-primary hover:bg-background/90">
+            <Link to="/auth">Get Started Free <ArrowRight className="ml-1 h-4 w-4" /></Link>
           </Button>
         </div>
       </div>
