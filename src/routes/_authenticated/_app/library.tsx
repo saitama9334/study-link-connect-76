@@ -23,7 +23,7 @@ import { SUBJECTS } from "@/lib/constants";
 import { PdfPreview } from "@/components/library/PdfPreview";
 import { ItemNotes } from "@/components/library/ItemNotes";
 import { extractPdfText } from "@/lib/pdfExtract";
-import { logActivity, logShareToRecipients } from "@/lib/activity";
+import { logActivity } from "@/lib/activity";
 import { Link as RouterLink } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authenticated/_app/library")({
