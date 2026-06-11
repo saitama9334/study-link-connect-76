@@ -330,13 +330,14 @@ function FolderRow({
 }
 
 function ItemRow({
-  item, folders, isOwner, onChanged, userId,
+  item, folders, isOwner, canComment, onChanged, userId,
 }: {
-  item: Item; folders: Folder[]; isOwner: boolean;
+  item: Item; folders: Folder[]; isOwner: boolean; canComment: boolean;
   onChanged: () => void; userId: string | null;
 }) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -364,7 +365,8 @@ function ItemRow({
     if (!confirm(`Delete "${item.title}"?`)) return;
     if (item.storage_path) await supabase.storage.from("library").remove([item.storage_path]);
     const { error } = await supabase.from("library_items").delete().eq("id", item.id);
-    if (error) toast.error(error.message); else onChanged();
+    if (error) toast.error(error.message);
+    else { onChanged(); logActivity("delete_item", { itemId: item.id, metadata: { title: item.title } }); }
   }
 
   return (
