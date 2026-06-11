@@ -700,7 +700,6 @@ function ShareDialog({
                 );
               })
             )}
-            )}
           </div>
           {shared.length > 0 && (
             <p className="text-xs text-muted-foreground">Shared with {shared.length} {shared.length === 1 ? "person" : "people"}.</p>
