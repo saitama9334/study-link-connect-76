@@ -718,8 +718,9 @@ function NewFolderDialog({ userId, onDone }: { userId: string | null; onDone: ()
     mutationFn: async () => {
       if (!userId) throw new Error("Not signed in");
       if (!name.trim()) throw new Error("Name required");
-      const { error } = await supabase.from("library_folders").insert({ user_id: userId, name: name.trim(), color });
+      const { data: inserted, error } = await supabase.from("library_folders").insert({ user_id: userId, name: name.trim(), color }).select("id").single();
       if (error) throw error;
+      if (inserted?.id) await logActivity("create_folder", { folderId: inserted.id, metadata: { name: name.trim() } });
     },
     onSuccess: () => { toast.success("Folder created"); setName(""); setOpen(false); onDone(); },
     onError: (e: Error) => toast.error(e.message),
