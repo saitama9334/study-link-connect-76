@@ -410,6 +410,9 @@ function ItemRow({
             <Button size="icon" variant="ghost" onClick={openPreview} disabled={busy} className="h-8 w-8" title={item.type === "pdf" ? "Preview" : "Open link"}>
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : item.type === "pdf" ? <Eye className="h-4 w-4" /> : <ExternalLink className="h-4 w-4" />}
             </Button>
+            <Button size="icon" variant="ghost" onClick={() => setNotesOpen(true)} className="h-8 w-8" title="Collaborative notes">
+              <MessageSquare className="h-4 w-4" />
+            </Button>
             {isOwner && (
               <>
                 <Button size="icon" variant="ghost" onClick={() => setEditOpen(true)} className="h-8 w-8" title="Edit tags & notes">
@@ -430,11 +433,28 @@ function ItemRow({
       {isOwner && <EditItemDialog open={editOpen} onOpenChange={setEditOpen} item={item} onDone={onChanged} />}
 
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-        <DialogContent className="max-w-5xl p-4">
+        <DialogContent className="max-w-6xl p-4">
           <DialogHeader>
             <DialogTitle className="truncate pr-6">{item.title}</DialogTitle>
           </DialogHeader>
-          {previewUrl && <PdfPreview url={previewUrl} />}
+          <div className="grid gap-3 md:grid-cols-[1fr_320px]">
+            <div>{previewUrl && <PdfPreview url={previewUrl} />}</div>
+            <div className="hidden h-[80vh] overflow-hidden rounded-lg border md:block">
+              <ItemNotes itemId={item.id} userId={userId} canComment={canComment} />
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={notesOpen} onOpenChange={setNotesOpen}>
+        <DialogContent className="max-w-lg p-0">
+          <DialogHeader className="px-4 pt-4">
+            <DialogTitle className="truncate pr-6">{item.title}</DialogTitle>
+            <DialogDescription>Collaborative notes with attribution and timestamps.</DialogDescription>
+          </DialogHeader>
+          <div className="h-[60vh] overflow-hidden border-t">
+            <ItemNotes itemId={item.id} userId={userId} canComment={canComment} />
+          </div>
         </DialogContent>
       </Dialog>
     </>
