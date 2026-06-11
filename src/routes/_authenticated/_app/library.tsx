@@ -44,6 +44,7 @@ type Item = {
   file_size: number | null;
   mime_type: string | null;
   tags: string[];
+  pdf_text: string | null;
   created_at: string;
 };
 type Share = {
@@ -52,6 +53,7 @@ type Share = {
   recipient_id: string;
   folder_id: string | null;
   item_id: string | null;
+  permission: "view" | "comment";
 };
 type Profile = { id: string; display_name: string | null; avatar_url: string | null };
 
