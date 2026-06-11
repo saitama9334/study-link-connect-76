@@ -27,11 +27,11 @@ type Message = {
 type Profile = { id: string; display_name: string | null; avatar_url: string | null };
 type Member = { conversation_id: string; user_id: string };
 
-type Search = { folder?: string; user?: string };
+type SearchParams = { folder?: string; user?: string };
 
 export const Route = createFileRoute("/_authenticated/_app/messages")({
   head: () => ({ meta: [{ title: "Messages — StudyLink" }] }),
-  validateSearch: (s: Record<string, unknown>): Search => ({
+  validateSearch: (s: Record<string, unknown>): SearchParams => ({
     folder: typeof s.folder === "string" ? s.folder : undefined,
     user: typeof s.user === "string" ? s.user : undefined,
   }),
