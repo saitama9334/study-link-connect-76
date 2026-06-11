@@ -493,6 +493,13 @@ function EditItemDialog({
         tags,
       }).eq("id", item.id);
       if (error) throw error;
+      const before = new Set(item.tags ?? []);
+      const after = new Set(tags);
+      const added = tags.filter((t) => !before.has(t));
+      const removed = (item.tags ?? []).filter((t) => !after.has(t));
+      if (added.length || removed.length) {
+        await logActivity("tag_item", { itemId: item.id, metadata: { added, removed, title: item.title } });
+      }
     },
     onSuccess: () => { toast.success("Saved"); onOpenChange(false); onDone(); },
     onError: (e: Error) => toast.error(e.message),
