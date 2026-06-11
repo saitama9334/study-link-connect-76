@@ -146,7 +146,7 @@ function MessagesPage() {
       ensureFolderConversation(search.folder, userId)
         .then((id) => {
           setActiveId(id);
-          navigate({ search: () => ({}), replace: true });
+          navigate({ to: "/messages", search: {}, replace: true });
           qc.invalidateQueries({ queryKey: ["conversations", userId] });
         })
         .catch((e: Error) => toast.error(e.message))
@@ -156,7 +156,7 @@ function MessagesPage() {
       ensureDmConversation(search.user, userId)
         .then((id) => {
           setActiveId(id);
-          navigate({ search: () => ({}), replace: true });
+          navigate({ to: "/messages", search: {}, replace: true });
           qc.invalidateQueries({ queryKey: ["conversations", userId] });
         })
         .catch((e: Error) => toast.error(e.message))
