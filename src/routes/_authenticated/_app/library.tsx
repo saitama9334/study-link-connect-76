@@ -247,16 +247,25 @@ function LibraryPage() {
             </Card>
           ) : (
             <ul className="space-y-2">
-              {filtered.map((it) => (
-                <ItemRow
-                  key={it.id}
-                  item={it}
-                  folders={ownFolders}
-                  isOwner={it.user_id === userId}
-                  onChanged={() => qc.invalidateQueries({ queryKey: ["library-items"] })}
-                  userId={userId}
-                />
-              ))}
+              {filtered.map((it) => {
+                const itemShare = shares.find((s) => s.recipient_id === userId && s.item_id === it.id);
+                const folderShare = shares.find((s) => s.recipient_id === userId && s.folder_id === it.folder_id);
+                const isOwner = it.user_id === userId;
+                const canComment = isOwner ||
+                  itemShare?.permission === "comment" ||
+                  folderShare?.permission === "comment";
+                return (
+                  <ItemRow
+                    key={it.id}
+                    item={it}
+                    folders={ownFolders}
+                    isOwner={isOwner}
+                    canComment={canComment}
+                    onChanged={() => qc.invalidateQueries({ queryKey: ["library-items"] })}
+                    userId={userId}
+                  />
+                );
+              })}
             </ul>
           )}
         </section>
