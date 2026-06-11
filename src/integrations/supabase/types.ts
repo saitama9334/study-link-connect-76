@@ -14,7 +14,54 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      profiles: {
+        Row: {
+          availability: string[]
+          avatar_url: string | null
+          bio: string | null
+          created_at: string
+          display_name: string | null
+          id: string
+          learning_goals: string[]
+          onboarding_completed: boolean
+          school: string | null
+          skill_level: Database["public"]["Enums"]["skill_level"] | null
+          subjects: string[]
+          time_zone: string | null
+          updated_at: string
+        }
+        Insert: {
+          availability?: string[]
+          avatar_url?: string | null
+          bio?: string | null
+          created_at?: string
+          display_name?: string | null
+          id: string
+          learning_goals?: string[]
+          onboarding_completed?: boolean
+          school?: string | null
+          skill_level?: Database["public"]["Enums"]["skill_level"] | null
+          subjects?: string[]
+          time_zone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          availability?: string[]
+          avatar_url?: string | null
+          bio?: string | null
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          learning_goals?: string[]
+          onboarding_completed?: boolean
+          school?: string | null
+          skill_level?: Database["public"]["Enums"]["skill_level"] | null
+          subjects?: string[]
+          time_zone?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -23,7 +70,7 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      skill_level: "beginner" | "intermediate" | "advanced"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +197,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      skill_level: ["beginner", "intermediate", "advanced"],
+    },
   },
 } as const
