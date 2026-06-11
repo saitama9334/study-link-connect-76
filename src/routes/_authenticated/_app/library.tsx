@@ -616,7 +616,7 @@ function ShareDialog({
   });
 
   const shared = sharesQ.data ?? [];
-  const sharedIds = new Set(shared.map((s) => s.recipient_id));
+  
 
   async function shareWith(recipientId: string, permission: "view" | "comment") {
     const { error } = await supabase.from("library_shares").insert({
