@@ -308,6 +308,16 @@ function FolderRow({
         label={folder.name}
         count={count}
       />
+      <RouterLink
+        to="/messages"
+        search={{ folder: folder.id } as never}
+        className="shrink-0 opacity-0 group-hover:opacity-100"
+        title="Folder chat"
+      >
+        <Button size="icon" variant="ghost" className="h-8 w-8">
+          <MessagesSquare className="h-3.5 w-3.5 text-muted-foreground" />
+        </Button>
+      </RouterLink>
       <ShareDialog scope={{ kind: "folder", id: folder.id, name: folder.name }} userId={userId}>
         <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0 opacity-0 group-hover:opacity-100" title="Share folder">
           <Share2 className="h-3.5 w-3.5 text-muted-foreground" />
