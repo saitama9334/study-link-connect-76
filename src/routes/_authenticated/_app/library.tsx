@@ -810,14 +810,20 @@ function UploadPdfDialog({ userId, folderId, onDone }: { userId: string | null; 
       const path = `${userId}/${crypto.randomUUID()}-${file.name.replace(/[^\w.\-]+/g, "_")}`;
       const up = await supabase.storage.from("library").upload(path, file, { contentType: "application/pdf" });
       if (up.error) throw up.error;
-      const { error } = await supabase.from("library_items").insert({
+      // Extract searchable text from the PDF on the client
+      const pdfText = await extractPdfText(file);
+      const { data: inserted, error } = await supabase.from("library_items").insert({
         user_id: userId, folder_id: folderId, type: "pdf",
         title: t, storage_path: path, file_size: file.size, mime_type: file.type,
         description: description.trim().slice(0, 1000) || null,
-      });
+        pdf_text: pdfText || null,
+      }).select("id").single();
       if (error) {
         await supabase.storage.from("library").remove([path]);
         throw error;
+      }
+      if (inserted?.id) {
+        await logActivity("upload_pdf", { itemId: inserted.id, folderId, metadata: { title: t, size: file.size } });
       }
     },
     onSuccess: () => {
