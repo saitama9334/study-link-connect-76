@@ -17,10 +17,14 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import {
   Folder, FolderPlus, FileText, Link as LinkIcon, Upload, Trash2, ExternalLink, Inbox, Loader2,
-  Search, X, Tag as TagIcon, Share2, Eye, Users,
+  Search, X, Tag as TagIcon, Share2, Eye, Users, MessageSquare, MessagesSquare,
 } from "lucide-react";
 import { SUBJECTS } from "@/lib/constants";
 import { PdfPreview } from "@/components/library/PdfPreview";
+import { ItemNotes } from "@/components/library/ItemNotes";
+import { extractPdfText } from "@/lib/pdfExtract";
+import { logActivity, logShareToRecipients } from "@/lib/activity";
+import { Link as RouterLink } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authenticated/_app/library")({
   head: () => ({ meta: [{ title: "My Library — StudyLink" }] }),
