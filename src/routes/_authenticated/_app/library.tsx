@@ -601,22 +601,49 @@ function ShareDialog({
   const shared = sharesQ.data ?? [];
   const sharedIds = new Set(shared.map((s) => s.recipient_id));
 
-  async function toggle(recipientId: string) {
-    const existing = shared.find((s) => s.recipient_id === recipientId);
-    if (existing) {
-      const { error } = await supabase.from("library_shares").delete().eq("id", existing.id);
-      if (error) return toast.error(error.message);
-      toast.success("Removed access");
-    } else {
-      const { error } = await supabase.from("library_shares").insert({
-        owner_id: userId!,
-        recipient_id: recipientId,
-        folder_id: scope.kind === "folder" ? scope.id : null,
-        item_id: scope.kind === "item" ? scope.id : null,
-      });
-      if (error) return toast.error(error.message);
-      toast.success("Shared");
-    }
+  async function shareWith(recipientId: string, permission: "view" | "comment") {
+    const { error } = await supabase.from("library_shares").insert({
+      owner_id: userId!,
+      recipient_id: recipientId,
+      folder_id: scope.kind === "folder" ? scope.id : null,
+      item_id: scope.kind === "item" ? scope.id : null,
+      permission,
+    });
+    if (error) return toast.error(error.message);
+    toast.success("Shared");
+    await logActivity(scope.kind === "folder" ? "share_folder" : "share_item", {
+      folderId: scope.kind === "folder" ? scope.id : null,
+      itemId: scope.kind === "item" ? scope.id : null,
+      recipientId,
+      metadata: { name: scope.name, permission },
+    });
+    qc.invalidateQueries({ queryKey: ["shares-for", scope.kind, scope.id] });
+    qc.invalidateQueries({ queryKey: ["library-shares"] });
+  }
+
+  async function updatePermission(shareId: string, permission: "view" | "comment", recipientId: string) {
+    const { error } = await supabase.from("library_shares").update({ permission }).eq("id", shareId);
+    if (error) return toast.error(error.message);
+    await logActivity("update_share", {
+      folderId: scope.kind === "folder" ? scope.id : null,
+      itemId: scope.kind === "item" ? scope.id : null,
+      recipientId,
+      metadata: { name: scope.name, permission },
+    });
+    qc.invalidateQueries({ queryKey: ["shares-for", scope.kind, scope.id] });
+    qc.invalidateQueries({ queryKey: ["library-shares"] });
+  }
+
+  async function removeShare(shareId: string, recipientId: string) {
+    const { error } = await supabase.from("library_shares").delete().eq("id", shareId);
+    if (error) return toast.error(error.message);
+    toast.success("Removed access");
+    await logActivity("unshare", {
+      folderId: scope.kind === "folder" ? scope.id : null,
+      itemId: scope.kind === "item" ? scope.id : null,
+      recipientId,
+      metadata: { name: scope.name },
+    });
     qc.invalidateQueries({ queryKey: ["shares-for", scope.kind, scope.id] });
     qc.invalidateQueries({ queryKey: ["library-shares"] });
   }
