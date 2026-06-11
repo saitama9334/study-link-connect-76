@@ -14,6 +14,86 @@ export type Database = {
   }
   public: {
     Tables: {
+      library_folders: {
+        Row: {
+          color: string | null
+          created_at: string
+          id: string
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          color?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          color?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      library_items: {
+        Row: {
+          created_at: string
+          description: string | null
+          file_size: number | null
+          folder_id: string | null
+          id: string
+          mime_type: string | null
+          storage_path: string | null
+          title: string
+          type: Database["public"]["Enums"]["library_item_type"]
+          updated_at: string
+          url: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          file_size?: number | null
+          folder_id?: string | null
+          id?: string
+          mime_type?: string | null
+          storage_path?: string | null
+          title: string
+          type: Database["public"]["Enums"]["library_item_type"]
+          updated_at?: string
+          url?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          file_size?: number | null
+          folder_id?: string | null
+          id?: string
+          mime_type?: string | null
+          storage_path?: string | null
+          title?: string
+          type?: Database["public"]["Enums"]["library_item_type"]
+          updated_at?: string
+          url?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_items_folder_id_fkey"
+            columns: ["folder_id"]
+            isOneToOne: false
+            referencedRelation: "library_folders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           availability: string[]
@@ -70,6 +150,7 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
+      library_item_type: "pdf" | "link"
       skill_level: "beginner" | "intermediate" | "advanced"
     }
     CompositeTypes: {
@@ -198,6 +279,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      library_item_type: ["pdf", "link"],
       skill_level: ["beginner", "intermediate", "advanced"],
     },
   },
