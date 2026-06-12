@@ -92,9 +92,9 @@ function Onboarding() {
             </div>
             <span className="font-semibold text-secondary">StudyLink</span>
           </div>
-          <span className="text-sm text-muted-foreground">Step {step + 1} of 5</span>
+          <span className="text-sm text-muted-foreground">Step {step + 1} of {TOTAL_STEPS}</span>
         </div>
-        <Progress value={((step + 1) / 5) * 100} className="mb-8 h-1.5" />
+        <Progress value={((step + 1) / TOTAL_STEPS) * 100} className="mb-8 h-1.5" />
 
         <div className="rounded-2xl border border-border bg-card p-8 shadow-[var(--shadow-md)]">
           {step === 0 && (
