@@ -324,6 +324,36 @@ export type Database = {
           },
         ]
       }
+      milestones: {
+        Row: {
+          achieved_at: string
+          created_at: string
+          description: string | null
+          icon: string | null
+          id: string
+          title: string
+          user_id: string
+        }
+        Insert: {
+          achieved_at?: string
+          created_at?: string
+          description?: string | null
+          icon?: string | null
+          id?: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          achieved_at?: string
+          created_at?: string
+          description?: string | null
+          icon?: string | null
+          id?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           availability: string[]
@@ -369,6 +399,122 @@ export type Database = {
           subjects?: string[]
           time_zone?: string | null
           updated_at?: string
+        }
+        Relationships: []
+      }
+      study_goals: {
+        Row: {
+          created_at: string
+          id: string
+          status: string
+          subject: string | null
+          target_date: string | null
+          target_minutes: number
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          status?: string
+          subject?: string | null
+          target_date?: string | null
+          target_minutes?: number
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          status?: string
+          subject?: string | null
+          target_date?: string | null
+          target_minutes?: number
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      study_sessions: {
+        Row: {
+          created_at: string
+          duration_minutes: number
+          goal_id: string | null
+          id: string
+          notes: string | null
+          started_at: string
+          subject: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          duration_minutes: number
+          goal_id?: string | null
+          id?: string
+          notes?: string | null
+          started_at?: string
+          subject?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          duration_minutes?: number
+          goal_id?: string | null
+          id?: string
+          notes?: string | null
+          started_at?: string
+          subject?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_sessions_goal_id_fkey"
+            columns: ["goal_id"]
+            isOneToOne: false
+            referencedRelation: "study_goals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_preferences: {
+        Row: {
+          allow_partner_notes: boolean
+          created_at: string
+          default_share_permission: string
+          open_to_matches: boolean
+          preferred_availability: string[]
+          preferred_skill_levels: string[]
+          preferred_subjects: string[]
+          public_profile: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          allow_partner_notes?: boolean
+          created_at?: string
+          default_share_permission?: string
+          open_to_matches?: boolean
+          preferred_availability?: string[]
+          preferred_skill_levels?: string[]
+          preferred_subjects?: string[]
+          public_profile?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          allow_partner_notes?: boolean
+          created_at?: string
+          default_share_permission?: string
+          open_to_matches?: boolean
+          preferred_availability?: string[]
+          preferred_skill_levels?: string[]
+          preferred_subjects?: string[]
+          public_profile?: boolean
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
