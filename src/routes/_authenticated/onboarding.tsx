@@ -145,14 +145,28 @@ function Onboarding() {
               <Chips options={[...AVAILABILITY]} selected={availability} onToggle={(v) => toggle(availability, setAvailability, v)} />
             </Step>
           )}
+          {step === 5 && (
+            <Step title="You're ready" subtitle="Review your profile, then jump in.">
+              <div className="space-y-4 rounded-xl border border-border bg-background/60 p-5 text-sm">
+                <Review label="Name" value={displayName || "—"} />
+                {school && <Review label="School" value={school} />}
+                {bio && <Review label="Bio" value={bio} />}
+                <Review label="Subjects" value={subjects.join(", ") || "—"} />
+                <Review label="Goals" value={goals.join(", ") || "—"} />
+                <Review label="Skill level" value={SKILL_LEVELS.find((s) => s.value === skill)?.label ?? "—"} />
+                <Review label="Availability" value={availability.join(", ") || "—"} />
+              </div>
+              <p className="mt-4 text-xs text-muted-foreground">You can edit everything later in Profile and Settings.</p>
+            </Step>
+          )}
 
           <div className="mt-8 flex items-center justify-between gap-2">
             <Button type="button" variant="ghost" onClick={() => setStep((s) => Math.max(0, s - 1) as Step)} disabled={step === 0 || loading}>
               <ArrowLeft className="mr-1 h-4 w-4" /> Back
             </Button>
-            <Button onClick={() => save(step === 4)} disabled={!canNext || loading}
+            <Button onClick={() => save(step === 5)} disabled={!canNext || loading}
               className="bg-[image:var(--gradient-hero)] text-primary-foreground shadow-[var(--shadow-md)]">
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : step === 4 ? "Finish" : <>Continue <ArrowRight className="ml-1 h-4 w-4" /></>}
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : step === 5 ? "Enter StudyLink" : <>Continue <ArrowRight className="ml-1 h-4 w-4" /></>}
             </Button>
           </div>
         </div>
