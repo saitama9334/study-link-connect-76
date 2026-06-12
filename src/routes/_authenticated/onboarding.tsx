@@ -203,3 +203,12 @@ function Chips({ options, selected, onToggle }: { options: string[]; selected: s
     </div>
   );
 }
+
+function Review({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between gap-4 border-b border-border/60 pb-2 last:border-0 last:pb-0">
+      <span className="font-medium text-muted-foreground">{label}</span>
+      <span className="text-right text-secondary">{value}</span>
+    </div>
+  );
+}
