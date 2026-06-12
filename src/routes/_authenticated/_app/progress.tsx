@@ -294,7 +294,7 @@ function LogSessionDialog({ goals, onLogged }: { goals: Goal[]; onLogged: (s: Se
     setSaving(false);
     if (error || !data) { toast.error(error?.message ?? "Failed"); return; }
     onLogged(data as Session);
-    logActivity("session.logged", { duration_minutes: duration, subject });
+    logActivity("session.logged", { metadata: { duration_minutes: duration, subject } });
     setOpen(false); setDuration(30); setSubject(""); setGoalId(""); setNotes("");
     toast.success("Session logged");
   }
