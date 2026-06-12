@@ -68,7 +68,7 @@ function Onboarding() {
       }).eq("id", user.id);
       if (error) throw error;
       if (final) { toast.success("You're all set!"); navigate({ to: "/dashboard" }); }
-      else setStep((s) => Math.min(4, s + 1) as Step);
+      else setStep((s) => Math.min(5, s + 1) as Step);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Failed to save");
     } finally { setLoading(false); }
@@ -79,7 +79,8 @@ function Onboarding() {
     (step === 1 && subjects.length > 0) ||
     (step === 2 && goals.length > 0) ||
     (step === 3 && skill !== "") ||
-    (step === 4 && availability.length > 0);
+    (step === 4 && availability.length > 0) ||
+    step === 5;
 
   return (
     <div className="min-h-screen bg-[image:var(--gradient-subtle)] px-6 py-10">
