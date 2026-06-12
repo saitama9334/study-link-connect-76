@@ -15,7 +15,8 @@ export const Route = createFileRoute("/_authenticated/onboarding")({
   component: Onboarding,
 });
 
-type Step = 0 | 1 | 2 | 3 | 4;
+type Step = 0 | 1 | 2 | 3 | 4 | 5;
+const TOTAL_STEPS = 6;
 
 function Onboarding() {
   const navigate = useNavigate();
@@ -67,7 +68,7 @@ function Onboarding() {
       }).eq("id", user.id);
       if (error) throw error;
       if (final) { toast.success("You're all set!"); navigate({ to: "/dashboard" }); }
-      else setStep((s) => Math.min(4, s + 1) as Step);
+      else setStep((s) => Math.min(5, s + 1) as Step);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Failed to save");
     } finally { setLoading(false); }
@@ -78,7 +79,8 @@ function Onboarding() {
     (step === 1 && subjects.length > 0) ||
     (step === 2 && goals.length > 0) ||
     (step === 3 && skill !== "") ||
-    (step === 4 && availability.length > 0);
+    (step === 4 && availability.length > 0) ||
+    step === 5;
 
   return (
     <div className="min-h-screen bg-[image:var(--gradient-subtle)] px-6 py-10">
@@ -90,9 +92,9 @@ function Onboarding() {
             </div>
             <span className="font-semibold text-secondary">StudyLink</span>
           </div>
-          <span className="text-sm text-muted-foreground">Step {step + 1} of 5</span>
+          <span className="text-sm text-muted-foreground">Step {step + 1} of {TOTAL_STEPS}</span>
         </div>
-        <Progress value={((step + 1) / 5) * 100} className="mb-8 h-1.5" />
+        <Progress value={((step + 1) / TOTAL_STEPS) * 100} className="mb-8 h-1.5" />
 
         <div className="rounded-2xl border border-border bg-card p-8 shadow-[var(--shadow-md)]">
           {step === 0 && (
@@ -143,14 +145,28 @@ function Onboarding() {
               <Chips options={[...AVAILABILITY]} selected={availability} onToggle={(v) => toggle(availability, setAvailability, v)} />
             </Step>
           )}
+          {step === 5 && (
+            <Step title="You're ready" subtitle="Review your profile, then jump in.">
+              <div className="space-y-4 rounded-xl border border-border bg-background/60 p-5 text-sm">
+                <Review label="Name" value={displayName || "—"} />
+                {school && <Review label="School" value={school} />}
+                {bio && <Review label="Bio" value={bio} />}
+                <Review label="Subjects" value={subjects.join(", ") || "—"} />
+                <Review label="Goals" value={goals.join(", ") || "—"} />
+                <Review label="Skill level" value={SKILL_LEVELS.find((s) => s.value === skill)?.label ?? "—"} />
+                <Review label="Availability" value={availability.join(", ") || "—"} />
+              </div>
+              <p className="mt-4 text-xs text-muted-foreground">You can edit everything later in Profile and Settings.</p>
+            </Step>
+          )}
 
           <div className="mt-8 flex items-center justify-between gap-2">
             <Button type="button" variant="ghost" onClick={() => setStep((s) => Math.max(0, s - 1) as Step)} disabled={step === 0 || loading}>
               <ArrowLeft className="mr-1 h-4 w-4" /> Back
             </Button>
-            <Button onClick={() => save(step === 4)} disabled={!canNext || loading}
+            <Button onClick={() => save(step === 5)} disabled={!canNext || loading}
               className="bg-[image:var(--gradient-hero)] text-primary-foreground shadow-[var(--shadow-md)]">
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : step === 4 ? "Finish" : <>Continue <ArrowRight className="ml-1 h-4 w-4" /></>}
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : step === 5 ? "Enter StudyLink" : <>Continue <ArrowRight className="ml-1 h-4 w-4" /></>}
             </Button>
           </div>
         </div>
@@ -184,6 +200,15 @@ function Chips({ options, selected, onToggle }: { options: string[]; selected: s
           </button>
         );
       })}
+    </div>
+  );
+}
+
+function Review({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between gap-4 border-b border-border/60 pb-2 last:border-0 last:pb-0">
+      <span className="font-medium text-muted-foreground">{label}</span>
+      <span className="text-right text-secondary">{value}</span>
     </div>
   );
 }

@@ -10,7 +10,10 @@ export type ActivityType =
   | "unshare"
   | "create_folder"
   | "delete_item"
-  | "post_note";
+  | "post_note"
+  | "session.logged"
+  | "goal.created"
+  | "goal.completed";
 
 export async function logActivity(
   type: ActivityType,
