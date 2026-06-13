@@ -122,9 +122,14 @@ function ProgressPage() {
       <Tabs defaultValue="goals" className="mt-10">
         <TabsList>
           <TabsTrigger value="goals">Goals</TabsTrigger>
+          <TabsTrigger value="schedule">Schedule</TabsTrigger>
           <TabsTrigger value="sessions">Sessions</TabsTrigger>
           <TabsTrigger value="milestones">Milestones</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="schedule" className="mt-6">
+          <Scheduler goals={goals.map((g) => ({ id: g.id, title: g.title, status: g.status }))} />
+        </TabsContent>
 
         <TabsContent value="goals" className="mt-6 space-y-3">
           {goals.length === 0 && <EmptyState icon={<Target className="h-6 w-6 text-primary" />} title="No goals yet" hint="Create one to start tracking." />}
