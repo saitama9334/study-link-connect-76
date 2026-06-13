@@ -11,8 +11,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { SUBJECTS } from "@/lib/constants";
 import { toast } from "sonner";
-import { Award, Calendar, CheckCircle2, Flame, Loader2, Plus, Target, Trash2, TrendingUp } from "lucide-react";
+import { Award, Calendar as CalendarIcon, CheckCircle2, Flame, Loader2, Plus, Target, Trash2, TrendingUp } from "lucide-react";
 import { logActivity } from "@/lib/activity";
+import { Scheduler } from "@/components/progress/Scheduler";
 
 export const Route = createFileRoute("/_authenticated/_app/progress")({
   head: () => ({ meta: [{ title: "Progress — StudyLink" }] }),
