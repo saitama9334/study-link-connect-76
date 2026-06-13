@@ -114,7 +114,7 @@ function ProgressPage() {
 
       <div className="mt-8 grid gap-4 sm:grid-cols-4">
         <StatCard icon={<Flame className="h-4 w-4" />} label="Day streak" value={`${totals.streak}`} />
-        <StatCard icon={<Calendar className="h-4 w-4" />} label="Today" value={`${totals.todayMins}m`} />
+        <StatCard icon={<CalendarIcon className="h-4 w-4" />} label="Today" value={`${totals.todayMins}m`} />
         <StatCard icon={<TrendingUp className="h-4 w-4" />} label="Last 7 days" value={`${Math.round(totals.weekMins / 60 * 10) / 10}h`} />
         <StatCard icon={<Award className="h-4 w-4" />} label="All-time" value={`${Math.round(totals.totalMins / 60 * 10) / 10}h`} />
       </div>
@@ -158,7 +158,7 @@ function ProgressPage() {
         </TabsContent>
 
         <TabsContent value="sessions" className="mt-6 space-y-2">
-          {sessions.length === 0 && <EmptyState icon={<Calendar className="h-6 w-6 text-primary" />} title="No sessions logged" hint="Log your first session to start a streak." />}
+          {sessions.length === 0 && <EmptyState icon={<CalendarIcon className="h-6 w-6 text-primary" />} title="No sessions logged" hint="Log your first session to start a streak." />}
           {sessions.map((s) => {
             const g = goals.find((x) => x.id === s.goal_id);
             return (
