@@ -23,6 +23,12 @@ type Prefs = {
   default_share_permission: "view" | "comment";
   allow_partner_notes: boolean;
   public_profile: boolean;
+  share_milestones: boolean;
+  share_streak: boolean;
+  share_weekly_hours: boolean;
+  share_total_hours: boolean;
+  share_goals: boolean;
+  share_session_details: boolean;
 };
 
 const DEFAULTS: Prefs = {
@@ -33,6 +39,12 @@ const DEFAULTS: Prefs = {
   default_share_permission: "view",
   allow_partner_notes: true,
   public_profile: true,
+  share_milestones: true,
+  share_streak: true,
+  share_weekly_hours: true,
+  share_total_hours: false,
+  share_goals: true,
+  share_session_details: false,
 };
 
 function SettingsPage() {
@@ -82,6 +94,7 @@ function SettingsPage() {
         <TabsList>
           <TabsTrigger value="matching">Matching</TabsTrigger>
           <TabsTrigger value="sharing">Sharing</TabsTrigger>
+          <TabsTrigger value="visibility">Partner visibility</TabsTrigger>
           <TabsTrigger value="account">Account</TabsTrigger>
         </TabsList>
 
