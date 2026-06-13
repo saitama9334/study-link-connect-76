@@ -11,8 +11,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { SUBJECTS } from "@/lib/constants";
 import { toast } from "sonner";
-import { Award, Calendar, CheckCircle2, Flame, Loader2, Plus, Target, Trash2, TrendingUp } from "lucide-react";
+import { Award, Calendar as CalendarIcon, CheckCircle2, Flame, Loader2, Plus, Target, Trash2, TrendingUp } from "lucide-react";
 import { logActivity } from "@/lib/activity";
+import { Scheduler } from "@/components/progress/Scheduler";
 
 export const Route = createFileRoute("/_authenticated/_app/progress")({
   head: () => ({ meta: [{ title: "Progress — StudyLink" }] }),
@@ -113,7 +114,7 @@ function ProgressPage() {
 
       <div className="mt-8 grid gap-4 sm:grid-cols-4">
         <StatCard icon={<Flame className="h-4 w-4" />} label="Day streak" value={`${totals.streak}`} />
-        <StatCard icon={<Calendar className="h-4 w-4" />} label="Today" value={`${totals.todayMins}m`} />
+        <StatCard icon={<CalendarIcon className="h-4 w-4" />} label="Today" value={`${totals.todayMins}m`} />
         <StatCard icon={<TrendingUp className="h-4 w-4" />} label="Last 7 days" value={`${Math.round(totals.weekMins / 60 * 10) / 10}h`} />
         <StatCard icon={<Award className="h-4 w-4" />} label="All-time" value={`${Math.round(totals.totalMins / 60 * 10) / 10}h`} />
       </div>
@@ -121,9 +122,14 @@ function ProgressPage() {
       <Tabs defaultValue="goals" className="mt-10">
         <TabsList>
           <TabsTrigger value="goals">Goals</TabsTrigger>
+          <TabsTrigger value="schedule">Schedule</TabsTrigger>
           <TabsTrigger value="sessions">Sessions</TabsTrigger>
           <TabsTrigger value="milestones">Milestones</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="schedule" className="mt-6">
+          <Scheduler goals={goals.map((g) => ({ id: g.id, title: g.title, status: g.status }))} />
+        </TabsContent>
 
         <TabsContent value="goals" className="mt-6 space-y-3">
           {goals.length === 0 && <EmptyState icon={<Target className="h-6 w-6 text-primary" />} title="No goals yet" hint="Create one to start tracking." />}
@@ -157,7 +163,7 @@ function ProgressPage() {
         </TabsContent>
 
         <TabsContent value="sessions" className="mt-6 space-y-2">
-          {sessions.length === 0 && <EmptyState icon={<Calendar className="h-6 w-6 text-primary" />} title="No sessions logged" hint="Log your first session to start a streak." />}
+          {sessions.length === 0 && <EmptyState icon={<CalendarIcon className="h-6 w-6 text-primary" />} title="No sessions logged" hint="Log your first session to start a streak." />}
           {sessions.map((s) => {
             const g = goals.find((x) => x.id === s.goal_id);
             return (

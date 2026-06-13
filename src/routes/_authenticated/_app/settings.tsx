@@ -23,6 +23,12 @@ type Prefs = {
   default_share_permission: "view" | "comment";
   allow_partner_notes: boolean;
   public_profile: boolean;
+  share_milestones: boolean;
+  share_streak: boolean;
+  share_weekly_hours: boolean;
+  share_total_hours: boolean;
+  share_goals: boolean;
+  share_session_details: boolean;
 };
 
 const DEFAULTS: Prefs = {
@@ -33,6 +39,12 @@ const DEFAULTS: Prefs = {
   default_share_permission: "view",
   allow_partner_notes: true,
   public_profile: true,
+  share_milestones: true,
+  share_streak: true,
+  share_weekly_hours: true,
+  share_total_hours: false,
+  share_goals: true,
+  share_session_details: false,
 };
 
 function SettingsPage() {
@@ -82,6 +94,7 @@ function SettingsPage() {
         <TabsList>
           <TabsTrigger value="matching">Matching</TabsTrigger>
           <TabsTrigger value="sharing">Sharing</TabsTrigger>
+          <TabsTrigger value="visibility">Partner visibility</TabsTrigger>
           <TabsTrigger value="account">Account</TabsTrigger>
         </TabsList>
 
@@ -99,6 +112,28 @@ function SettingsPage() {
             <Chips options={[...AVAILABILITY]} selected={prefs.preferred_availability} onToggle={(v) => toggle("preferred_availability", v)} />
           </Section>
         </TabsContent>
+        <TabsContent value="visibility" className="mt-6 space-y-6 rounded-2xl border border-border bg-card p-8 shadow-[var(--shadow-sm)]">
+          <p className="text-sm text-muted-foreground">Choose which stats and milestones your study partners can see on your profile.</p>
+          <Row label="Milestones & badges" hint="Award badges you've unlocked.">
+            <Switch checked={prefs.share_milestones} onCheckedChange={(v) => setPrefs({ ...prefs, share_milestones: v })} />
+          </Row>
+          <Row label="Day streak" hint="Consecutive days you've studied.">
+            <Switch checked={prefs.share_streak} onCheckedChange={(v) => setPrefs({ ...prefs, share_streak: v })} />
+          </Row>
+          <Row label="Weekly hours" hint="Total hours studied in the last 7 days.">
+            <Switch checked={prefs.share_weekly_hours} onCheckedChange={(v) => setPrefs({ ...prefs, share_weekly_hours: v })} />
+          </Row>
+          <Row label="All-time hours" hint="Cumulative time logged.">
+            <Switch checked={prefs.share_total_hours} onCheckedChange={(v) => setPrefs({ ...prefs, share_total_hours: v })} />
+          </Row>
+          <Row label="Active goals" hint="Goal titles and progress.">
+            <Switch checked={prefs.share_goals} onCheckedChange={(v) => setPrefs({ ...prefs, share_goals: v })} />
+          </Row>
+          <Row label="Session details" hint="Subjects, notes, and timestamps of individual sessions.">
+            <Switch checked={prefs.share_session_details} onCheckedChange={(v) => setPrefs({ ...prefs, share_session_details: v })} />
+          </Row>
+        </TabsContent>
+
 
         <TabsContent value="sharing" className="mt-6 space-y-6 rounded-2xl border border-border bg-card p-8 shadow-[var(--shadow-sm)]">
           <Row label="Default share permission" hint="Used when you share a folder or item without choosing.">

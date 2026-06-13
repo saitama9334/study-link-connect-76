@@ -402,6 +402,65 @@ export type Database = {
         }
         Relationships: []
       }
+      scheduled_sessions: {
+        Row: {
+          created_at: string
+          ends_at: string
+          goal_id: string | null
+          id: string
+          notes: string | null
+          reminder_minutes: number | null
+          reminder_sent_at: string | null
+          starts_at: string
+          status: string
+          subject: string | null
+          time_zone: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          ends_at: string
+          goal_id?: string | null
+          id?: string
+          notes?: string | null
+          reminder_minutes?: number | null
+          reminder_sent_at?: string | null
+          starts_at: string
+          status?: string
+          subject?: string | null
+          time_zone?: string
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          ends_at?: string
+          goal_id?: string | null
+          id?: string
+          notes?: string | null
+          reminder_minutes?: number | null
+          reminder_sent_at?: string | null
+          starts_at?: string
+          status?: string
+          subject?: string | null
+          time_zone?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scheduled_sessions_goal_id_fkey"
+            columns: ["goal_id"]
+            isOneToOne: false
+            referencedRelation: "study_goals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       study_goals: {
         Row: {
           created_at: string
@@ -489,6 +548,12 @@ export type Database = {
           preferred_skill_levels: string[]
           preferred_subjects: string[]
           public_profile: boolean
+          share_goals: boolean
+          share_milestones: boolean
+          share_session_details: boolean
+          share_streak: boolean
+          share_total_hours: boolean
+          share_weekly_hours: boolean
           updated_at: string
           user_id: string
         }
@@ -501,6 +566,12 @@ export type Database = {
           preferred_skill_levels?: string[]
           preferred_subjects?: string[]
           public_profile?: boolean
+          share_goals?: boolean
+          share_milestones?: boolean
+          share_session_details?: boolean
+          share_streak?: boolean
+          share_total_hours?: boolean
+          share_weekly_hours?: boolean
           updated_at?: string
           user_id: string
         }
@@ -513,6 +584,12 @@ export type Database = {
           preferred_skill_levels?: string[]
           preferred_subjects?: string[]
           public_profile?: boolean
+          share_goals?: boolean
+          share_milestones?: boolean
+          share_session_details?: boolean
+          share_streak?: boolean
+          share_total_hours?: boolean
+          share_weekly_hours?: boolean
           updated_at?: string
           user_id?: string
         }
