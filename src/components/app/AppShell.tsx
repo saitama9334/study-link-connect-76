@@ -39,17 +39,23 @@ export function AppShell() {
           <span className="font-semibold tracking-tight text-secondary">StudyLink</span>
         </div>
         <nav className="flex-1 space-y-1 px-3 py-4">
-          {nav.map((item) => {
+          {nav.map((item, i) => {
             const active = pathname.startsWith(item.to);
             return (
               <Link
                 key={item.to}
                 to={item.to}
-                className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                  active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                style={{ animationDelay: `${i * 30}ms` }}
+                className={`animate-fade-in-up press-scale group relative flex items-center gap-3 overflow-hidden rounded-lg px-3 py-2 text-sm font-medium transition-all duration-200 ${
+                  active
+                    ? "bg-primary/10 text-primary"
+                    : "text-muted-foreground hover:translate-x-0.5 hover:bg-accent hover:text-foreground"
                 }`}
               >
-                <item.icon className="h-4 w-4" />
+                {active && (
+                  <span className="animate-fade-in absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-primary" />
+                )}
+                <item.icon className={`h-4 w-4 transition-transform duration-200 ${active ? "scale-110" : "group-hover:scale-110"}`} />
                 {item.label}
               </Link>
             );
