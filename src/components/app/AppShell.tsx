@@ -92,8 +92,14 @@ export function AppShell() {
         </nav>
 
         <main className="flex-1 overflow-auto">
-          <Outlet />
+          <PageTransition>
+            <Outlet />
+          </PageTransition>
         </main>
+      </div>
+    </div>
+  );
+}
       </div>
     </div>
   );
