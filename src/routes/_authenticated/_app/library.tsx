@@ -247,7 +247,7 @@ function LibraryPage() {
             </Card>
           ) : (
             <ul className="space-y-2">
-              {filtered.map((it) => {
+              {filtered.map((it, idx) => {
                 const itemShare = shares.find((s) => s.recipient_id === userId && s.item_id === it.id);
                 const folderShare = shares.find((s) => s.recipient_id === userId && s.folder_id === it.folder_id);
                 const isOwner = it.user_id === userId;
@@ -255,15 +255,20 @@ function LibraryPage() {
                   itemShare?.permission === "comment" ||
                   folderShare?.permission === "comment";
                 return (
-                  <ItemRow
+                  <li
                     key={it.id}
-                    item={it}
-                    folders={ownFolders}
-                    isOwner={isOwner}
-                    canComment={canComment}
-                    onChanged={() => qc.invalidateQueries({ queryKey: ["library-items"] })}
-                    userId={userId}
-                  />
+                    className="animate-fade-in-up"
+                    style={{ animationDelay: `${Math.min(idx * 40, 400)}ms` }}
+                  >
+                    <ItemRow
+                      item={it}
+                      folders={ownFolders}
+                      isOwner={isOwner}
+                      canComment={canComment}
+                      onChanged={() => qc.invalidateQueries({ queryKey: ["library-items"] })}
+                      userId={userId}
+                    />
+                  </li>
                 );
               })}
             </ul>
