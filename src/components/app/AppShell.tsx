@@ -3,6 +3,8 @@ import { GraduationCap, LayoutDashboard, Compass, MessageSquare, Library, LineCh
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { PageTransition } from "@/components/app/PageTransition";
+
 
 const nav = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
