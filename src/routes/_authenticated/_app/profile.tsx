@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { SUBJECTS, LEARNING_GOALS, AVAILABILITY, SKILL_LEVELS } from "@/lib/constants";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
+import { AvatarUpload } from "@/components/app/AvatarUpload";
 
 export const Route = createFileRoute("/_authenticated/_app/profile")({
   head: () => ({ meta: [{ title: "Profile — StudyLink" }] }),
@@ -17,6 +18,7 @@ export const Route = createFileRoute("/_authenticated/_app/profile")({
 function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [bio, setBio] = useState("");
@@ -30,6 +32,7 @@ function ProfilePage() {
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
+      setUserId(user.id);
       setEmail(user.email ?? "");
       const { data } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
       if (data) {
@@ -68,6 +71,12 @@ function ProfilePage() {
       <p className="mt-2 text-muted-foreground">Keep this fresh so we can find you the best partners.</p>
 
       <div className="mt-8 space-y-6 rounded-2xl border border-border bg-card p-8 shadow-[var(--shadow-sm)]">
+        {userId && (
+          <div className="space-y-2">
+            <Label>Profile picture</Label>
+            <AvatarUpload userId={userId} name={displayName || email} />
+          </div>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2"><Label>Email</Label><Input value={email} disabled /></div>
           <div className="space-y-2"><Label>Display name</Label>
