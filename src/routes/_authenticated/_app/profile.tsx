@@ -71,6 +71,12 @@ function ProfilePage() {
       <p className="mt-2 text-muted-foreground">Keep this fresh so we can find you the best partners.</p>
 
       <div className="mt-8 space-y-6 rounded-2xl border border-border bg-card p-8 shadow-[var(--shadow-sm)]">
+        {userId && (
+          <div className="space-y-2">
+            <Label>Profile picture</Label>
+            <AvatarUpload userId={userId} name={displayName || email} />
+          </div>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2"><Label>Email</Label><Input value={email} disabled /></div>
           <div className="space-y-2"><Label>Display name</Label>
