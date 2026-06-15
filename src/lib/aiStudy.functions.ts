@@ -71,7 +71,7 @@ export const generateStudyContent = createServerFn({ method: "POST" })
         item_id: data.itemId,
         mode: data.mode,
         title: data.title,
-        content: parsed as object,
+        content: parsed as never,
       })
       .select()
       .single();
