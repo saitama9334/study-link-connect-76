@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { SUBJECTS, LEARNING_GOALS, AVAILABILITY, SKILL_LEVELS } from "@/lib/constants";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
+import { AvatarUpload } from "@/components/app/AvatarUpload";
 
 export const Route = createFileRoute("/_authenticated/_app/profile")({
   head: () => ({ meta: [{ title: "Profile — StudyLink" }] }),
