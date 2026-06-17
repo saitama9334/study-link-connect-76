@@ -1,12 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { generateStudyContent } from "@/lib/aiStudy.functions";
 import { extractPdfText } from "@/lib/pdfExtract";
+import { exportStudyToPdf, exportStudyToDoc } from "@/lib/exportStudy";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from "@/components/ui/dialog";
@@ -14,10 +16,16 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetDescription } from "@/components/ui/sheet";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import {
   BookOpen, ListChecks, Layers, PencilLine, FileText, Sparkles, Mic,
-  StickyNote, Loader2, ChevronLeft, ChevronRight, FileQuestion,
+  StickyNote, Loader2, ChevronLeft, ChevronRight, FileQuestion, History, Pencil,
+  Trash2, RefreshCw, Download, FileType2, Check,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/_app/study-tools")({
@@ -32,6 +40,14 @@ type Item = {
   type: "pdf" | "link";
   storage_path: string | null;
   pdf_text: string | null;
+};
+type HistoryRow = {
+  id: string;
+  item_id: string | null;
+  mode: Mode;
+  title: string | null;
+  content: unknown;
+  created_at: string;
 };
 
 const TOOLS: { mode: Mode; icon: typeof BookOpen; title: string; sub: string; group: string; accent: string }[] = [
@@ -49,7 +65,9 @@ function StudyToolsPage() {
   const [extracting, setExtracting] = useState(false);
   const [activeMode, setActiveMode] = useState<Mode | null>(null);
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ mode: Mode; title: string; content: unknown } | null>(null);
+  const [result, setResult] = useState<{ id?: string; mode: Mode; title: string; content: unknown } | null>(null);
+  const [history, setHistory] = useState<HistoryRow[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
   const generate = useServerFn(generateStudyContent);
 
   useEffect(() => {
@@ -63,8 +81,22 @@ function StudyToolsPage() {
     })();
   }, []);
 
+  const refreshHistory = useCallback(async () => {
+    setLoadingHistory(true);
+    const { data } = await supabase
+      .from("ai_study_outputs")
+      .select("id,item_id,mode,title,content,created_at")
+      .order("created_at", { ascending: false })
+      .limit(100);
+    setHistory((data ?? []) as HistoryRow[]);
+    setLoadingHistory(false);
+  }, []);
+
+  useEffect(() => { refreshHistory(); }, [refreshHistory]);
+
   const selected = useMemo(() => items.find((i) => i.id === selectedId) ?? null, [items, selectedId]);
 
+  // Make sure we have plain text for an item — extract from PDF if needed and cache.
   async function ensureText(item: Item): Promise<string> {
     if (item.pdf_text && item.pdf_text.length > 200) return item.pdf_text;
     if (item.type !== "pdf" || !item.storage_path) {
@@ -96,17 +128,56 @@ function StudyToolsPage() {
     try {
       const text = await ensureText(selected);
       if (!text || text.length < 100) {
-        toast.error("Couldn't extract enough text from this PDF.");
+        toast.error("Couldn't extract enough text from this PDF. (Scanned/image PDFs aren't supported yet.)");
         return;
       }
       const saved = await generate({ data: { itemId: selected.id, mode, title: selected.title, text } });
-      setResult({ mode, title: selected.title, content: saved.content });
+      setResult({ id: saved.id, mode, title: selected.title, content: saved.content });
+      refreshHistory();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Generation failed");
     } finally {
       setBusy(false);
       setActiveMode(null);
     }
+  }
+
+  // Regenerate from a history row using the same source + mode.
+  async function regenerateFromHistory(row: HistoryRow) {
+    const item = items.find((i) => i.id === row.item_id);
+    if (!item) {
+      toast.error("Original source is no longer in your library.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const text = await ensureText(item);
+      const saved = await generate({ data: { itemId: item.id, mode: row.mode, title: row.title ?? item.title, text } });
+      setResult({ id: saved.id, mode: row.mode, title: saved.title ?? item.title, content: saved.content });
+      refreshHistory();
+      toast.success("Regenerated");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Regeneration failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function renameHistory(row: HistoryRow, newTitle: string) {
+    const title = newTitle.trim();
+    if (!title || title === row.title) return;
+    const { error } = await supabase.from("ai_study_outputs").update({ title }).eq("id", row.id);
+    if (error) { toast.error(error.message); return; }
+    setHistory((h) => h.map((r) => (r.id === row.id ? { ...r, title } : r)));
+    if (result?.id === row.id) setResult({ ...result, title });
+    toast.success("Renamed");
+  }
+
+  async function deleteHistory(row: HistoryRow) {
+    const { error } = await supabase.from("ai_study_outputs").delete().eq("id", row.id);
+    if (error) { toast.error(error.message); return; }
+    setHistory((h) => h.filter((r) => r.id !== row.id));
+    if (result?.id === row.id) setResult(null);
   }
 
   const grouped = useMemo(() => {
@@ -125,6 +196,45 @@ function StudyToolsPage() {
           <h1 className="mt-3 text-3xl font-bold tracking-tight text-secondary">Study Tools</h1>
           <p className="mt-1 text-muted-foreground">Turn any PDF in your library into a study guide, quiz, flashcards, or notes.</p>
         </div>
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button variant="outline" className="gap-2">
+              <History className="h-4 w-4" /> History
+              {history.length > 0 && <Badge variant="secondary">{history.length}</Badge>}
+            </Button>
+          </SheetTrigger>
+          <SheetContent className="w-full sm:max-w-md">
+            <SheetHeader>
+              <SheetTitle>Generated materials</SheetTitle>
+              <SheetDescription>Revisit, rename, regenerate, or delete past outputs.</SheetDescription>
+            </SheetHeader>
+            <ScrollArea className="mt-4 h-[calc(100vh-8rem)] pr-3">
+              {loadingHistory ? (
+                <div className="flex items-center justify-center py-10 text-muted-foreground">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                </div>
+              ) : history.length === 0 ? (
+                <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                  Nothing here yet. Generate your first study material to see it listed.
+                </div>
+              ) : (
+                <ul className="space-y-2">
+                  {history.map((row) => (
+                    <HistoryRowItem
+                      key={row.id}
+                      row={row}
+                      onOpen={() => setResult({ id: row.id, mode: row.mode, title: row.title ?? "Untitled", content: row.content })}
+                      onRename={(t) => renameHistory(row, t)}
+                      onRegenerate={() => regenerateFromHistory(row)}
+                      onDelete={() => deleteHistory(row)}
+                      busy={busy}
+                    />
+                  ))}
+                </ul>
+              )}
+            </ScrollArea>
+          </SheetContent>
+        </Sheet>
       </div>
 
       <Card className="mt-6 flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
@@ -178,7 +288,6 @@ function StudyToolsPage() {
                 </div>
               </button>
             ))}
-            {/* Coming soon */}
             <div className="relative overflow-hidden rounded-2xl border border-dashed border-border p-5 opacity-60">
               <div className="flex flex-col gap-3">
                 <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-background/70"><Mic className="h-4 w-4" /></div>
@@ -197,7 +306,80 @@ function StudyToolsPage() {
   );
 }
 
-function ResultDialog({ open, onClose, result }: { open: boolean; onClose: () => void; result: { mode: Mode; title: string; content: unknown } | null }) {
+function HistoryRowItem({
+  row, onOpen, onRename, onRegenerate, onDelete, busy,
+}: {
+  row: HistoryRow;
+  onOpen: () => void;
+  onRename: (newTitle: string) => void | Promise<void>;
+  onRegenerate: () => void | Promise<void>;
+  onDelete: () => void | Promise<void>;
+  busy: boolean;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [val, setVal] = useState(row.title ?? "");
+  return (
+    <li className="group rounded-lg border bg-card p-3 transition-colors hover:bg-accent/30">
+      <div className="flex items-start gap-2">
+        <div className="mt-0.5 rounded-md bg-primary/10 p-1.5 text-primary">
+          <ModeIcon mode={row.mode} />
+        </div>
+        <div className="min-w-0 flex-1">
+          {editing ? (
+            <form
+              onSubmit={(e) => { e.preventDefault(); onRename(val); setEditing(false); }}
+              className="flex items-center gap-1"
+            >
+              <Input value={val} onChange={(e) => setVal(e.target.value)} autoFocus className="h-7 text-sm" />
+              <Button type="submit" size="icon" variant="ghost" className="h-7 w-7"><Check className="h-3.5 w-3.5" /></Button>
+            </form>
+          ) : (
+            <button onClick={onOpen} className="block w-full truncate text-left text-sm font-medium text-secondary hover:underline">
+              {row.title ?? "Untitled"}
+            </button>
+          )}
+          <div className="mt-0.5 flex items-center gap-2 text-[11px] text-muted-foreground">
+            <span className="capitalize">{row.mode.replace("_", " ")}</span>
+            <span>·</span>
+            <span>{new Date(row.created_at).toLocaleDateString()}</span>
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setVal(row.title ?? ""); setEditing(true); }} title="Rename">
+            <Pencil className="h-3.5 w-3.5" />
+          </Button>
+          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => onRegenerate()} disabled={busy} title="Regenerate">
+            <RefreshCw className="h-3.5 w-3.5" />
+          </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" title="Delete">
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete this study material?</AlertDialogTitle>
+                <AlertDialogDescription>This cannot be undone.</AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={() => onDelete()}>Delete</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function ModeIcon({ mode }: { mode: Mode }) {
+  const I = { study_guide: BookOpen, quiz: ListChecks, flashcards: Layers, summary: PencilLine, notes: StickyNote }[mode];
+  return <I className="h-3.5 w-3.5" />;
+}
+
+function ResultDialog({ open, onClose, result }: { open: boolean; onClose: () => void; result: { id?: string; mode: Mode; title: string; content: unknown } | null }) {
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-3xl">
@@ -208,6 +390,16 @@ function ResultDialog({ open, onClose, result }: { open: boolean; onClose: () =>
           </DialogTitle>
           <DialogDescription className="truncate">{result?.title}</DialogDescription>
         </DialogHeader>
+        {result && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="outline" onClick={() => exportStudyToPdf(result)}>
+              <Download className="mr-1 h-3.5 w-3.5" /> Export PDF
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => exportStudyToDoc(result)}>
+              <FileType2 className="mr-1 h-3.5 w-3.5" /> Export Word (.doc)
+            </Button>
+          </div>
+        )}
         <ScrollArea className="max-h-[70vh] pr-4">
           {result && <RenderResult mode={result.mode} content={result.content} />}
         </ScrollArea>
