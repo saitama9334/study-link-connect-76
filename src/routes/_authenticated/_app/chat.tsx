@@ -16,7 +16,7 @@ export const Route = createFileRoute("/_authenticated/_app/chat")({
 function ChatLayout() {
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const router = useRouter();
+  
   const currentId = (useParams({ strict: false }) as { threadId?: string }).threadId;
 
   const { data: threads = [], isLoading } = useQuery({
