@@ -159,7 +159,6 @@ function ChatThread() {
             </div>
           )}
         </div>
-        </div>
       </div>
 
       <div className="border-t border-border bg-card/60 p-3 backdrop-blur">
