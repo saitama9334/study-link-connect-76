@@ -1,5 +1,5 @@
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
-import { GraduationCap, LayoutDashboard, Compass, MessageSquare, Library, LineChart, User, Settings, LogOut, Activity, Sparkles } from "lucide-react";
+import { GraduationCap, LayoutDashboard, Compass, MessageSquare, Library, LineChart, User, Settings, LogOut, Activity, Sparkles, Bot } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ const nav = [
   { to: "/messages", label: "Messages", icon: MessageSquare },
   { to: "/library", label: "My Library", icon: Library },
   { to: "/study-tools", label: "Study Tools", icon: Sparkles },
+  { to: "/chat", label: "AI Chat", icon: Bot },
   { to: "/activity", label: "Activity", icon: Activity },
   { to: "/progress", label: "Progress", icon: LineChart },
   { to: "/profile", label: "Profile", icon: User },
