@@ -7,7 +7,7 @@ import { Bot, User as UserIcon, Send, StopCircle, RefreshCw, Sparkles } from "lu
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { ScrollArea } from "@/components/ui/scroll-area";
+
 import { getThreadMessages, deleteLastAssistant } from "@/lib/chat.functions";
 import { MarkdownMessage } from "@/components/chat/MarkdownMessage";
 import { toast } from "sonner";
