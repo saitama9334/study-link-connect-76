@@ -64,12 +64,11 @@ export const getThreadMessages = createServerFn({ method: "POST" })
       .eq("user_id", context.userId)
       .order("created_at", { ascending: true });
     if (error) throw new Error(error.message);
-    const messages: UIMessage[] = (rows ?? []).map((r) => ({
+    return (rows ?? []).map((r) => ({
       id: r.id,
-      role: r.role as UIMessage["role"],
+      role: r.role as "user" | "assistant" | "system",
       parts: (r.parts as UIMessage["parts"]) ?? [],
-    }));
-    return messages;
+    })) as Array<{ id: string; role: "user" | "assistant" | "system"; parts: UIMessage["parts"] }>;
   });
 
 // Delete the last assistant message (used by regenerate)
