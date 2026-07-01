@@ -1,7 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import type { UIMessage } from "ai";
+
+export type StoredChatMessage = {
+  id: string;
+  role: "user" | "assistant" | "system";
+  parts: Array<{ type: string; text?: string }>;
+};
 
 export const listChatThreads = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -64,11 +69,12 @@ export const getThreadMessages = createServerFn({ method: "POST" })
       .eq("user_id", context.userId)
       .order("created_at", { ascending: true });
     if (error) throw new Error(error.message);
-    return (rows ?? []).map((r) => ({
+    const messages: StoredChatMessage[] = (rows ?? []).map((r) => ({
       id: r.id,
-      role: r.role as "user" | "assistant" | "system",
-      parts: (r.parts as UIMessage["parts"]) ?? [],
-    })) as Array<{ id: string; role: "user" | "assistant" | "system"; parts: UIMessage["parts"] }>;
+      role: r.role as StoredChatMessage["role"],
+      parts: Array.isArray(r.parts) ? (r.parts as StoredChatMessage["parts"]) : [],
+    }));
+    return messages;
   });
 
 // Delete the last assistant message (used by regenerate)
