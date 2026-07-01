@@ -113,7 +113,7 @@ function ChatThread() {
         )}
       </div>
 
-      <ScrollArea className="flex-1" viewportRef={scrollRef}>
+      <div ref={scrollRef} className="flex-1 overflow-y-auto">
         <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6">
           {empty && (
             <div className="animate-fade-in-up flex flex-col items-center gap-4 py-10 text-center">
@@ -159,7 +159,8 @@ function ChatThread() {
             </div>
           )}
         </div>
-      </ScrollArea>
+        </div>
+      </div>
 
       <div className="border-t border-border bg-card/60 p-3 backdrop-blur">
         <form

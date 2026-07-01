@@ -27,6 +27,7 @@ import { Route as AuthenticatedAppDashboardRouteImport } from './routes/_authent
 import { Route as AuthenticatedAppChatRouteImport } from './routes/_authenticated/_app/chat'
 import { Route as AuthenticatedAppActivityRouteImport } from './routes/_authenticated/_app/activity'
 import { Route as AuthenticatedAppChatIndexRouteImport } from './routes/_authenticated/_app/chat.index'
+import { Route as AuthenticatedAppChatThreadIdRouteImport } from './routes/_authenticated/_app/chat.$threadId'
 
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
@@ -124,6 +125,12 @@ const AuthenticatedAppChatIndexRoute =
     path: '/',
     getParentRoute: () => AuthenticatedAppChatRoute,
   } as any)
+const AuthenticatedAppChatThreadIdRoute =
+  AuthenticatedAppChatThreadIdRouteImport.update({
+    id: '/$threadId',
+    path: '/$threadId',
+    getParentRoute: () => AuthenticatedAppChatRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -141,6 +148,7 @@ export interface FileRoutesByFullPath {
   '/progress': typeof AuthenticatedAppProgressRoute
   '/settings': typeof AuthenticatedAppSettingsRoute
   '/study-tools': typeof AuthenticatedAppStudyToolsRoute
+  '/chat/$threadId': typeof AuthenticatedAppChatThreadIdRoute
   '/chat/': typeof AuthenticatedAppChatIndexRoute
 }
 export interface FileRoutesByTo {
@@ -158,6 +166,7 @@ export interface FileRoutesByTo {
   '/progress': typeof AuthenticatedAppProgressRoute
   '/settings': typeof AuthenticatedAppSettingsRoute
   '/study-tools': typeof AuthenticatedAppStudyToolsRoute
+  '/chat/$threadId': typeof AuthenticatedAppChatThreadIdRoute
   '/chat': typeof AuthenticatedAppChatIndexRoute
 }
 export interface FileRoutesById {
@@ -179,6 +188,7 @@ export interface FileRoutesById {
   '/_authenticated/_app/progress': typeof AuthenticatedAppProgressRoute
   '/_authenticated/_app/settings': typeof AuthenticatedAppSettingsRoute
   '/_authenticated/_app/study-tools': typeof AuthenticatedAppStudyToolsRoute
+  '/_authenticated/_app/chat/$threadId': typeof AuthenticatedAppChatThreadIdRoute
   '/_authenticated/_app/chat/': typeof AuthenticatedAppChatIndexRoute
 }
 export interface FileRouteTypes {
@@ -199,6 +209,7 @@ export interface FileRouteTypes {
     | '/progress'
     | '/settings'
     | '/study-tools'
+    | '/chat/$threadId'
     | '/chat/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -216,6 +227,7 @@ export interface FileRouteTypes {
     | '/progress'
     | '/settings'
     | '/study-tools'
+    | '/chat/$threadId'
     | '/chat'
   id:
     | '__root__'
@@ -236,6 +248,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/progress'
     | '/_authenticated/_app/settings'
     | '/_authenticated/_app/study-tools'
+    | '/_authenticated/_app/chat/$threadId'
     | '/_authenticated/_app/chat/'
   fileRoutesById: FileRoutesById
 }
@@ -375,14 +388,23 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppChatIndexRouteImport
       parentRoute: typeof AuthenticatedAppChatRoute
     }
+    '/_authenticated/_app/chat/$threadId': {
+      id: '/_authenticated/_app/chat/$threadId'
+      path: '/$threadId'
+      fullPath: '/chat/$threadId'
+      preLoaderRoute: typeof AuthenticatedAppChatThreadIdRouteImport
+      parentRoute: typeof AuthenticatedAppChatRoute
+    }
   }
 }
 
 interface AuthenticatedAppChatRouteChildren {
+  AuthenticatedAppChatThreadIdRoute: typeof AuthenticatedAppChatThreadIdRoute
   AuthenticatedAppChatIndexRoute: typeof AuthenticatedAppChatIndexRoute
 }
 
 const AuthenticatedAppChatRouteChildren: AuthenticatedAppChatRouteChildren = {
+  AuthenticatedAppChatThreadIdRoute: AuthenticatedAppChatThreadIdRoute,
   AuthenticatedAppChatIndexRoute: AuthenticatedAppChatIndexRoute,
 }
 
