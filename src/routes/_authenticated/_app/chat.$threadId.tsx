@@ -1,9 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
-import { Bot, User as UserIcon, Send, StopCircle, RefreshCw, Sparkles } from "lucide-react";
+import { Bot, User as UserIcon, Send, StopCircle, RefreshCw, Sparkles, FileText } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,6 +22,7 @@ const SUGGESTIONS = [
   "Summarize the causes of World War I in bullet points",
   "Help me build a study plan for finals in 2 weeks",
 ];
+
 
 function ChatThread() {
   const { threadId } = Route.useParams();
