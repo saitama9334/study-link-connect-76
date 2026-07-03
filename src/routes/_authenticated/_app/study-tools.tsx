@@ -70,6 +70,33 @@ function StudyToolsPage() {
   const [history, setHistory] = useState<HistoryRow[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const generate = useServerFn(generateStudyContent);
+  const navigate = useNavigate();
+  const [openingChat, setOpeningChat] = useState(false);
+
+  async function openChatWithSource() {
+    if (!selected) {
+      navigate({ to: "/chat" });
+      return;
+    }
+    setOpeningChat(true);
+    try {
+      // Ensure the PDF has extracted text cached so the chat API can use it
+      if (selected.type === "pdf") {
+        try {
+          await ensureText(selected);
+        } catch {
+          toast.message("Opening chat without document context (couldn't read this PDF).");
+        }
+      }
+      navigate({
+        to: "/chat",
+        search: { source: selected.id, title: selected.title, fresh: 1 },
+      });
+    } finally {
+      setOpeningChat(false);
+    }
+  }
+
 
   useEffect(() => {
     (async () => {
