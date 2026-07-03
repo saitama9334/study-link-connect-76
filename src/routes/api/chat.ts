@@ -9,7 +9,7 @@ const SYSTEM_PROMPT =
   "Explain step-by-step, use short examples, and format answers in Markdown. " +
   "When showing code, always use fenced code blocks with a language tag.";
 
-type ChatBody = { messages: UIMessage[]; threadId: string };
+type ChatBody = { messages: UIMessage[]; threadId: string; sourceId?: string | null };
 
 export const Route = createFileRoute("/api/chat")({
   server: {
