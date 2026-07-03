@@ -25,7 +25,7 @@ import { toast } from "sonner";
 import {
   BookOpen, ListChecks, Layers, PencilLine, FileText, Sparkles, Mic,
   StickyNote, Loader2, ChevronLeft, ChevronRight, FileQuestion, History, Pencil,
-  Trash2, RefreshCw, Download, FileType2, Check,
+  Trash2, RefreshCw, Download, FileType2, Check, Bot, ArrowRight,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/_app/study-tools")({
