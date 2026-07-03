@@ -33,7 +33,7 @@ export const Route = createFileRoute("/api/chat")({
         const userId = userData.user.id;
 
         const body = (await request.json()) as ChatBody;
-        const { messages, threadId } = body;
+        const { messages, threadId, sourceId } = body;
         if (!threadId || !Array.isArray(messages)) {
           return new Response("Bad request", { status: 400 });
         }
@@ -46,6 +46,24 @@ export const Route = createFileRoute("/api/chat")({
           .eq("user_id", userId)
           .maybeSingle();
         if (threadErr || !thread) return new Response("Thread not found", { status: 404 });
+
+        // Optional: load PDF source context (RLS scopes to the user)
+        let systemPrompt = SYSTEM_PROMPT;
+        if (sourceId) {
+          const { data: item } = await supabase
+            .from("library_items")
+            .select("title, pdf_text")
+            .eq("id", sourceId)
+            .maybeSingle();
+          if (item?.pdf_text && item.pdf_text.length > 50) {
+            const excerpt = item.pdf_text.slice(0, 60_000);
+            systemPrompt +=
+              `\n\nThe student has attached a document titled "${item.title}". ` +
+              `Ground every answer in this document's content and quote short passages when useful. ` +
+              `If the answer isn't in the document, say so and answer from general knowledge.` +
+              `\n\n<document title="${item.title}">\n${excerpt}\n</document>`;
+          }
+        }
 
         // Persist the latest user message (last message with role=user)
         const lastUser = [...messages].reverse().find((m) => m.role === "user");
@@ -74,9 +92,11 @@ export const Route = createFileRoute("/api/chat")({
 
         const result = streamText({
           model,
-          system: SYSTEM_PROMPT,
+          system: systemPrompt,
           messages: await convertToModelMessages(messages),
         });
+
+
 
         return result.toUIMessageStreamResponse({
           originalMessages: messages,
