@@ -237,7 +237,25 @@ function StudyToolsPage() {
         </Sheet>
       </div>
 
+      <Link
+        to="/chat"
+        className="group mt-6 flex items-center gap-4 rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent p-5 transition-all hover-lift press-scale"
+      >
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+          <Bot className="h-5 w-5" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <div className="font-semibold text-secondary">Chat with StudyLink AI</div>
+            <Badge variant="secondary" className="text-[10px]">New</Badge>
+          </div>
+          <div className="text-xs text-muted-foreground">Ask questions, get explanations, brainstorm — your personal study coach.</div>
+        </div>
+        <ArrowRight className="h-4 w-4 text-primary opacity-0 transition-opacity group-hover:opacity-100" />
+      </Link>
+
       <Card className="mt-6 flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+
         <FileText className="h-5 w-5 text-primary" />
         <div className="flex-1">
           <div className="text-xs font-medium uppercase text-muted-foreground">Source</div>
