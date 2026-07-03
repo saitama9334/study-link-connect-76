@@ -27,6 +27,12 @@ const SUGGESTIONS = [
 function ChatThread() {
   const { threadId } = Route.useParams();
   const qc = useQueryClient();
+  const search = useSearch({ from: "/_authenticated/_app/chat" }) as {
+    source?: string;
+    title?: string;
+  };
+  const sourceId = search.source;
+  const sourceTitle = search.title;
 
   const { data: initial, isLoading } = useQuery({
     queryKey: ["chat-messages", threadId],
@@ -47,14 +53,14 @@ function ChatThread() {
     () =>
       new DefaultChatTransport({
         api: "/api/chat",
-        body: { threadId },
+        body: { threadId, sourceId: sourceId ?? null },
         headers: async () => {
           const { data } = await supabase.auth.getSession();
           const token = data.session?.access_token ?? "";
           return { Authorization: `Bearer ${token}` };
         },
       }),
-    [threadId],
+    [threadId, sourceId],
   );
 
   const { messages, sendMessage, status, stop, regenerate, error, setMessages } = useChat({
@@ -81,6 +87,16 @@ function ChatThread() {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, status]);
 
+  // Prefill composer once when a source PDF is attached to a fresh chat
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (prefilled.current) return;
+    if (!isLoading && messages.length === 0 && sourceTitle && input === "") {
+      setInput(`Give me a concise overview of "${sourceTitle}" and the 5 most important concepts I should know.`);
+      prefilled.current = true;
+    }
+  }, [isLoading, messages.length, sourceTitle, input]);
+
   const busy = status === "submitted" || status === "streaming";
 
   function submit(text: string) {
@@ -96,6 +112,7 @@ function ChatThread() {
   }
 
   const empty = !isLoading && messages.length === 0;
+
 
   return (
     <div className="flex h-full flex-1 flex-col bg-gradient-to-b from-background to-muted/30">
