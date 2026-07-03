@@ -265,13 +265,14 @@ function StudyToolsPage() {
         </Sheet>
       </div>
 
-      <Link
-        to="/chat"
-        search={selected ? { source: selected.id, title: selected.title, fresh: 1 } : undefined}
-        className="group mt-6 flex items-center gap-4 rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent p-5 transition-all hover-lift press-scale"
+      <button
+        type="button"
+        onClick={openChatWithSource}
+        disabled={openingChat}
+        className="group mt-6 flex w-full items-center gap-4 rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent p-5 text-left transition-all hover-lift press-scale disabled:opacity-70"
       >
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
-          <Bot className="h-5 w-5" />
+          {openingChat ? <Loader2 className="h-5 w-5 animate-spin" /> : <Bot className="h-5 w-5" />}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
@@ -285,7 +286,8 @@ function StudyToolsPage() {
           </div>
         </div>
         <ArrowRight className="h-4 w-4 text-primary opacity-0 transition-opacity group-hover:opacity-100" />
-      </Link>
+      </button>
+
 
       <Card className="mt-6 flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
 
