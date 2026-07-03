@@ -122,8 +122,17 @@ function ChatThread() {
         </div>
         <div className="flex-1">
           <p className="text-sm font-semibold text-secondary">StudyLink AI</p>
-          <p className="text-xs text-muted-foreground">Your personal study coach</p>
+          <p className="text-xs text-muted-foreground">
+            {sourceTitle ? (
+              <span className="inline-flex items-center gap-1">
+                <FileText className="h-3 w-3" /> Chatting about <span className="font-medium text-secondary">{sourceTitle}</span>
+              </span>
+            ) : (
+              "Your personal study coach"
+            )}
+          </p>
         </div>
+
         {messages.some((m) => m.role === "assistant") && (
           <Button size="sm" variant="ghost" onClick={handleRegenerate} disabled={busy}>
             <RefreshCw className="mr-1 h-3.5 w-3.5" /> Regenerate
