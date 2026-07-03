@@ -1,6 +1,7 @@
 import { createFileRoute, Link, Outlet, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { z } from "zod";
 import { Bot, Plus, MessageSquare, Trash2, Pencil, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,14 +10,21 @@ import { listChatThreads, createChatThread, deleteChatThread, renameChatThread }
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
 
+const chatSearchSchema = z.object({
+  source: z.string().uuid().optional(),
+  title: z.string().optional(),
+  fresh: z.number().optional(),
+});
+
 export const Route = createFileRoute("/_authenticated/_app/chat")({
+  validateSearch: chatSearchSchema,
   component: ChatLayout,
 });
 
 function ChatLayout() {
   const qc = useQueryClient();
   const navigate = useNavigate();
-  
+
   const currentId = (useParams({ strict: false }) as { threadId?: string }).threadId;
 
   const { data: threads = [], isLoading } = useQuery({

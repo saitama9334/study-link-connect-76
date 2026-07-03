@@ -1,5 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
+
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { generateStudyContent } from "@/lib/aiStudy.functions";
@@ -69,6 +70,33 @@ function StudyToolsPage() {
   const [history, setHistory] = useState<HistoryRow[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const generate = useServerFn(generateStudyContent);
+  const navigate = useNavigate();
+  const [openingChat, setOpeningChat] = useState(false);
+
+  async function openChatWithSource() {
+    if (!selected) {
+      navigate({ to: "/chat" });
+      return;
+    }
+    setOpeningChat(true);
+    try {
+      // Ensure the PDF has extracted text cached so the chat API can use it
+      if (selected.type === "pdf") {
+        try {
+          await ensureText(selected);
+        } catch {
+          toast.message("Opening chat without document context (couldn't read this PDF).");
+        }
+      }
+      navigate({
+        to: "/chat",
+        search: { source: selected.id, title: selected.title, fresh: 1 },
+      });
+    } finally {
+      setOpeningChat(false);
+    }
+  }
+
 
   useEffect(() => {
     (async () => {
@@ -237,22 +265,29 @@ function StudyToolsPage() {
         </Sheet>
       </div>
 
-      <Link
-        to="/chat"
-        className="group mt-6 flex items-center gap-4 rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent p-5 transition-all hover-lift press-scale"
+      <button
+        type="button"
+        onClick={openChatWithSource}
+        disabled={openingChat}
+        className="group mt-6 flex w-full items-center gap-4 rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent p-5 text-left transition-all hover-lift press-scale disabled:opacity-70"
       >
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
-          <Bot className="h-5 w-5" />
+          {openingChat ? <Loader2 className="h-5 w-5 animate-spin" /> : <Bot className="h-5 w-5" />}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <div className="font-semibold text-secondary">Chat with StudyLink AI</div>
             <Badge variant="secondary" className="text-[10px]">New</Badge>
           </div>
-          <div className="text-xs text-muted-foreground">Ask questions, get explanations, brainstorm — your personal study coach.</div>
+          <div className="text-xs text-muted-foreground">
+            {selected
+              ? <>Ask questions about <span className="font-medium text-secondary">{selected.title}</span> — chat with this PDF as context.</>
+              : "Ask questions, get explanations, brainstorm — your personal study coach."}
+          </div>
         </div>
         <ArrowRight className="h-4 w-4 text-primary opacity-0 transition-opacity group-hover:opacity-100" />
-      </Link>
+      </button>
+
 
       <Card className="mt-6 flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
 

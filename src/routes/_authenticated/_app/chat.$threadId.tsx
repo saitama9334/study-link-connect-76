@@ -1,9 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
-import { Bot, User as UserIcon, Send, StopCircle, RefreshCw, Sparkles } from "lucide-react";
+import { Bot, User as UserIcon, Send, StopCircle, RefreshCw, Sparkles, FileText } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -23,9 +23,16 @@ const SUGGESTIONS = [
   "Help me build a study plan for finals in 2 weeks",
 ];
 
+
 function ChatThread() {
   const { threadId } = Route.useParams();
   const qc = useQueryClient();
+  const search = useSearch({ from: "/_authenticated/_app/chat" }) as {
+    source?: string;
+    title?: string;
+  };
+  const sourceId = search.source;
+  const sourceTitle = search.title;
 
   const { data: initial, isLoading } = useQuery({
     queryKey: ["chat-messages", threadId],
@@ -46,14 +53,14 @@ function ChatThread() {
     () =>
       new DefaultChatTransport({
         api: "/api/chat",
-        body: { threadId },
+        body: { threadId, sourceId: sourceId ?? null },
         headers: async () => {
           const { data } = await supabase.auth.getSession();
           const token = data.session?.access_token ?? "";
           return { Authorization: `Bearer ${token}` };
         },
       }),
-    [threadId],
+    [threadId, sourceId],
   );
 
   const { messages, sendMessage, status, stop, regenerate, error, setMessages } = useChat({
@@ -80,6 +87,16 @@ function ChatThread() {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, status]);
 
+  // Prefill composer once when a source PDF is attached to a fresh chat
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (prefilled.current) return;
+    if (!isLoading && messages.length === 0 && sourceTitle && input === "") {
+      setInput(`Give me a concise overview of "${sourceTitle}" and the 5 most important concepts I should know.`);
+      prefilled.current = true;
+    }
+  }, [isLoading, messages.length, sourceTitle, input]);
+
   const busy = status === "submitted" || status === "streaming";
 
   function submit(text: string) {
@@ -96,6 +113,7 @@ function ChatThread() {
 
   const empty = !isLoading && messages.length === 0;
 
+
   return (
     <div className="flex h-full flex-1 flex-col bg-gradient-to-b from-background to-muted/30">
       <div className="flex items-center gap-2 border-b border-border bg-card/60 px-4 py-3 backdrop-blur">
@@ -104,8 +122,17 @@ function ChatThread() {
         </div>
         <div className="flex-1">
           <p className="text-sm font-semibold text-secondary">StudyLink AI</p>
-          <p className="text-xs text-muted-foreground">Your personal study coach</p>
+          <p className="text-xs text-muted-foreground">
+            {sourceTitle ? (
+              <span className="inline-flex items-center gap-1">
+                <FileText className="h-3 w-3" /> Chatting about <span className="font-medium text-secondary">{sourceTitle}</span>
+              </span>
+            ) : (
+              "Your personal study coach"
+            )}
+          </p>
         </div>
+
         {messages.some((m) => m.role === "assistant") && (
           <Button size="sm" variant="ghost" onClick={handleRegenerate} disabled={busy}>
             <RefreshCw className="mr-1 h-3.5 w-3.5" /> Regenerate
