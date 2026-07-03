@@ -239,6 +239,7 @@ function StudyToolsPage() {
 
       <Link
         to="/chat"
+        search={selected ? { source: selected.id, title: selected.title, fresh: 1 } : undefined}
         className="group mt-6 flex items-center gap-4 rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent p-5 transition-all hover-lift press-scale"
       >
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
@@ -249,7 +250,11 @@ function StudyToolsPage() {
             <div className="font-semibold text-secondary">Chat with StudyLink AI</div>
             <Badge variant="secondary" className="text-[10px]">New</Badge>
           </div>
-          <div className="text-xs text-muted-foreground">Ask questions, get explanations, brainstorm — your personal study coach.</div>
+          <div className="text-xs text-muted-foreground">
+            {selected
+              ? <>Ask questions about <span className="font-medium text-secondary">{selected.title}</span> — chat with this PDF as context.</>
+              : "Ask questions, get explanations, brainstorm — your personal study coach."}
+          </div>
         </div>
         <ArrowRight className="h-4 w-4 text-primary opacity-0 transition-opacity group-hover:opacity-100" />
       </Link>
