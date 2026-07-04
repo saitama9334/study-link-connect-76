@@ -347,15 +347,6 @@ function StudyToolsPage() {
                 </div>
               </button>
             ))}
-            <div className="relative overflow-hidden rounded-2xl border border-dashed border-border p-5 opacity-60">
-              <div className="flex flex-col gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-background/70"><Mic className="h-4 w-4" /></div>
-                <div>
-                  <div className="font-semibold text-secondary">Recording <Badge variant="secondary" className="ml-1 text-[10px]">soon</Badge></div>
-                  <div className="text-xs text-muted-foreground">Auto-transcribe lectures</div>
-                </div>
-              </div>
-            </div>
           </div>
         </section>
       ))}
