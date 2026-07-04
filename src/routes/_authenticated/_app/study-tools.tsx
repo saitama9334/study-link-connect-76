@@ -24,10 +24,12 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import {
-  BookOpen, ListChecks, Layers, PencilLine, FileText, Sparkles, Mic,
+  BookOpen, ListChecks, Layers, PencilLine, FileText, Sparkles,
   StickyNote, Loader2, ChevronLeft, ChevronRight, FileQuestion, History, Pencil,
   Trash2, RefreshCw, Download, FileType2, Check, Bot, ArrowRight,
+  Youtube, Link as LinkIcon, Image as ImageIcon, Music, Video, Mic,
 } from "lucide-react";
+import { AddSource } from "@/components/study/AddSource";
 
 export const Route = createFileRoute("/_authenticated/_app/study-tools")({
   head: () => ({ meta: [{ title: "AI Study Tools — StudyLink" }] }),
@@ -35,10 +37,11 @@ export const Route = createFileRoute("/_authenticated/_app/study-tools")({
 });
 
 type Mode = "study_guide" | "quiz" | "flashcards" | "notes" | "summary";
+type SourceKind = "pdf" | "link" | "website" | "youtube" | "image" | "audio" | "video" | "recording";
 type Item = {
   id: string;
   title: string;
-  type: "pdf" | "link";
+  type: SourceKind;
   storage_path: string | null;
   pdf_text: string | null;
 };
