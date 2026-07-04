@@ -83,11 +83,8 @@ function StudyToolsPage() {
     }
     setOpeningChat(true);
     try {
-      // Ensure the PDF has extracted text cached so the chat API can use it
       if (selected.type === "pdf") {
-        try {
-          await ensureText(selected);
-        } catch {
+        try { await ensureText(selected); } catch {
           toast.message("Opening chat without document context (couldn't read this PDF).");
         }
       }
@@ -98,6 +95,15 @@ function StudyToolsPage() {
     } finally {
       setOpeningChat(false);
     }
+  }
+
+  async function refreshItems() {
+    const { data } = await supabase
+      .from("library_items")
+      .select("id,title,type,storage_path,pdf_text")
+      .order("created_at", { ascending: false });
+    setItems((data ?? []) as Item[]);
+    setLoadingItems(false);
   }
 
 
