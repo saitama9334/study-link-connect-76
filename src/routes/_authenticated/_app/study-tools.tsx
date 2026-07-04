@@ -107,16 +107,7 @@ function StudyToolsPage() {
   }
 
 
-  useEffect(() => {
-    (async () => {
-      const { data } = await supabase
-        .from("library_items")
-        .select("id,title,type,storage_path,pdf_text")
-        .order("created_at", { ascending: false });
-      setItems((data ?? []) as Item[]);
-      setLoadingItems(false);
-    })();
-  }, []);
+  useEffect(() => { refreshItems(); }, []);
 
   const refreshHistory = useCallback(async () => {
     setLoadingHistory(true);
