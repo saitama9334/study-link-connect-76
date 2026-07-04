@@ -24,10 +24,12 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import {
-  BookOpen, ListChecks, Layers, PencilLine, FileText, Sparkles, Mic,
+  BookOpen, ListChecks, Layers, PencilLine, FileText, Sparkles,
   StickyNote, Loader2, ChevronLeft, ChevronRight, FileQuestion, History, Pencil,
   Trash2, RefreshCw, Download, FileType2, Check, Bot, ArrowRight,
+  Youtube, Link as LinkIcon, Image as ImageIcon, Music, Video, Mic,
 } from "lucide-react";
+import { AddSource } from "@/components/study/AddSource";
 
 export const Route = createFileRoute("/_authenticated/_app/study-tools")({
   head: () => ({ meta: [{ title: "AI Study Tools — StudyLink" }] }),
@@ -35,10 +37,11 @@ export const Route = createFileRoute("/_authenticated/_app/study-tools")({
 });
 
 type Mode = "study_guide" | "quiz" | "flashcards" | "notes" | "summary";
+type SourceKind = "pdf" | "link" | "website" | "youtube" | "image" | "audio" | "video" | "recording";
 type Item = {
   id: string;
   title: string;
-  type: "pdf" | "link";
+  type: SourceKind;
   storage_path: string | null;
   pdf_text: string | null;
 };
@@ -80,11 +83,8 @@ function StudyToolsPage() {
     }
     setOpeningChat(true);
     try {
-      // Ensure the PDF has extracted text cached so the chat API can use it
       if (selected.type === "pdf") {
-        try {
-          await ensureText(selected);
-        } catch {
+        try { await ensureText(selected); } catch {
           toast.message("Opening chat without document context (couldn't read this PDF).");
         }
       }
@@ -97,17 +97,17 @@ function StudyToolsPage() {
     }
   }
 
+  async function refreshItems() {
+    const { data } = await supabase
+      .from("library_items")
+      .select("id,title,type,storage_path,pdf_text")
+      .order("created_at", { ascending: false });
+    setItems((data ?? []) as Item[]);
+    setLoadingItems(false);
+  }
 
-  useEffect(() => {
-    (async () => {
-      const { data } = await supabase
-        .from("library_items")
-        .select("id,title,type,storage_path,pdf_text")
-        .order("created_at", { ascending: false });
-      setItems((data ?? []) as Item[]);
-      setLoadingItems(false);
-    })();
-  }, []);
+
+  useEffect(() => { refreshItems(); }, []);
 
   const refreshHistory = useCallback(async () => {
     setLoadingHistory(true);
@@ -124,31 +124,31 @@ function StudyToolsPage() {
 
   const selected = useMemo(() => items.find((i) => i.id === selectedId) ?? null, [items, selectedId]);
 
-  // Make sure we have plain text for an item — extract from PDF if needed and cache.
+  // Ensure we have plain text for an item — PDFs extract client-side; other kinds already have server-extracted text.
   async function ensureText(item: Item): Promise<string> {
-    if (item.pdf_text && item.pdf_text.length > 200) return item.pdf_text;
-    if (item.type !== "pdf" || !item.storage_path) {
-      throw new Error("This item has no extractable text yet.");
-    }
-    setExtracting(true);
-    try {
-      const { data, error } = await supabase.storage.from("library").createSignedUrl(item.storage_path, 600);
-      if (error || !data) throw new Error(error?.message ?? "Could not download PDF");
-      const buf = await (await fetch(data.signedUrl)).blob();
-      const file = new File([buf], `${item.title}.pdf`, { type: "application/pdf" });
-      const text = await extractPdfText(file);
-      if (text.length > 200) {
-        await supabase.from("library_items").update({ pdf_text: text }).eq("id", item.id);
+    if (item.pdf_text && item.pdf_text.length > 100) return item.pdf_text;
+    if (item.type === "pdf" && item.storage_path) {
+      setExtracting(true);
+      try {
+        const { data, error } = await supabase.storage.from("library").createSignedUrl(item.storage_path, 600);
+        if (error || !data) throw new Error(error?.message ?? "Could not download PDF");
+        const buf = await (await fetch(data.signedUrl)).blob();
+        const file = new File([buf], `${item.title}.pdf`, { type: "application/pdf" });
+        const text = await extractPdfText(file);
+        if (text.length > 200) {
+          await supabase.from("library_items").update({ pdf_text: text }).eq("id", item.id);
+        }
+        return text;
+      } finally {
+        setExtracting(false);
       }
-      return text;
-    } finally {
-      setExtracting(false);
     }
+    throw new Error("This source has no extractable text yet. Try re-adding it.");
   }
 
   async function run(mode: Mode) {
     if (!selected) {
-      toast.error("Pick a source from your library first.");
+      toast.error("Pick a source first.");
       return;
     }
     setActiveMode(mode);
@@ -156,7 +156,7 @@ function StudyToolsPage() {
     try {
       const text = await ensureText(selected);
       if (!text || text.length < 100) {
-        toast.error("Couldn't extract enough text from this PDF. (Scanned/image PDFs aren't supported yet.)");
+        toast.error("Couldn't extract enough text from this source.");
         return;
       }
       const saved = await generate({ data: { itemId: selected.id, mode, title: selected.title, text } });
@@ -222,7 +222,7 @@ function StudyToolsPage() {
             <Sparkles className="h-3 w-3" /> AI-powered
           </div>
           <h1 className="mt-3 text-3xl font-bold tracking-tight text-secondary">Study Tools</h1>
-          <p className="mt-1 text-muted-foreground">Turn any PDF in your library into a study guide, quiz, flashcards, or notes.</p>
+          <p className="mt-1 text-muted-foreground">Turn any source — PDF, website, YouTube, image, audio, video, or a live lecture — into a study guide, quiz, flashcards, or notes.</p>
         </div>
         <Sheet>
           <SheetTrigger asChild>
@@ -281,7 +281,7 @@ function StudyToolsPage() {
           </div>
           <div className="text-xs text-muted-foreground">
             {selected
-              ? <>Ask questions about <span className="font-medium text-secondary">{selected.title}</span> — chat with this PDF as context.</>
+              ? <>Ask questions about <span className="font-medium text-secondary">{selected.title}</span> — chat with this source as context.</>
               : "Ask questions, get explanations, brainstorm — your personal study coach."}
           </div>
         </div>
@@ -290,24 +290,30 @@ function StudyToolsPage() {
 
 
       <Card className="mt-6 flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-
         <FileText className="h-5 w-5 text-primary" />
         <div className="flex-1">
           <div className="text-xs font-medium uppercase text-muted-foreground">Source</div>
           <Select value={selectedId} onValueChange={setSelectedId} disabled={loadingItems}>
             <SelectTrigger className="mt-1">
-              <SelectValue placeholder={loadingItems ? "Loading library…" : "Choose a PDF from your library"} />
+              <SelectValue placeholder={loadingItems ? "Loading library…" : "Choose a source — PDF, web page, video, audio…"} />
             </SelectTrigger>
             <SelectContent>
-              {items.filter((i) => i.type === "pdf").map((i) => (
-                <SelectItem key={i.id} value={i.id}>{i.title}</SelectItem>
+              {items.filter((i) => i.type !== "link").map((i) => (
+                <SelectItem key={i.id} value={i.id}>
+                  <span className="inline-flex items-center gap-2">
+                    <SourceIcon kind={i.type} />
+                    <span className="truncate">{i.title}</span>
+                    <Badge variant="outline" className="ml-1 text-[9px] uppercase">{i.type}</Badge>
+                  </span>
+                </SelectItem>
               ))}
-              {items.filter((i) => i.type === "pdf").length === 0 && (
-                <div className="p-3 text-sm text-muted-foreground">No PDFs yet. Upload one in My Library.</div>
+              {items.filter((i) => i.type !== "link").length === 0 && (
+                <div className="p-3 text-sm text-muted-foreground">No sources yet — add one below.</div>
               )}
             </SelectContent>
           </Select>
         </div>
+        <AddSource onCreated={(id) => { setSelectedId(id); refreshItems(); }} />
         {extracting && (
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <Loader2 className="h-3.5 w-3.5 animate-spin" /> Extracting text…
@@ -341,15 +347,6 @@ function StudyToolsPage() {
                 </div>
               </button>
             ))}
-            <div className="relative overflow-hidden rounded-2xl border border-dashed border-border p-5 opacity-60">
-              <div className="flex flex-col gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-background/70"><Mic className="h-4 w-4" /></div>
-                <div>
-                  <div className="font-semibold text-secondary">Recording <Badge variant="secondary" className="ml-1 text-[10px]">soon</Badge></div>
-                  <div className="text-xs text-muted-foreground">Auto-transcribe lectures</div>
-                </div>
-              </div>
-            </div>
           </div>
         </section>
       ))}
@@ -357,6 +354,19 @@ function StudyToolsPage() {
       <ResultDialog open={!!result} onClose={() => setResult(null)} result={result} />
     </div>
   );
+}
+
+function SourceIcon({ kind }: { kind: SourceKind }) {
+  const C =
+    kind === "pdf" ? FileText :
+    kind === "website" ? LinkIcon :
+    kind === "youtube" ? Youtube :
+    kind === "image" ? ImageIcon :
+    kind === "audio" ? Music :
+    kind === "video" ? Video :
+    kind === "recording" ? Mic :
+    FileText;
+  return <C className="h-3.5 w-3.5 text-muted-foreground" />;
 }
 
 function HistoryRowItem({

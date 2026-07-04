@@ -289,6 +289,7 @@ export type Database = {
         Row: {
           created_at: string
           description: string | null
+          duration_seconds: number | null
           file_size: number | null
           folder_id: string | null
           id: string
@@ -306,6 +307,7 @@ export type Database = {
         Insert: {
           created_at?: string
           description?: string | null
+          duration_seconds?: number | null
           file_size?: number | null
           folder_id?: string | null
           id?: string
@@ -323,6 +325,7 @@ export type Database = {
         Update: {
           created_at?: string
           description?: string | null
+          duration_seconds?: number | null
           file_size?: number | null
           folder_id?: string | null
           id?: string
@@ -715,7 +718,15 @@ export type Database = {
     }
     Enums: {
       conversation_kind: "dm" | "folder"
-      library_item_type: "pdf" | "link"
+      library_item_type:
+        | "pdf"
+        | "link"
+        | "image"
+        | "audio"
+        | "video"
+        | "youtube"
+        | "website"
+        | "recording"
       share_permission: "view" | "comment"
       skill_level: "beginner" | "intermediate" | "advanced"
     }
@@ -846,7 +857,16 @@ export const Constants = {
   public: {
     Enums: {
       conversation_kind: ["dm", "folder"],
-      library_item_type: ["pdf", "link"],
+      library_item_type: [
+        "pdf",
+        "link",
+        "image",
+        "audio",
+        "video",
+        "youtube",
+        "website",
+        "recording",
+      ],
       share_permission: ["view", "comment"],
       skill_level: ["beginner", "intermediate", "advanced"],
     },

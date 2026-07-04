@@ -47,21 +47,21 @@ export const Route = createFileRoute("/api/chat")({
           .maybeSingle();
         if (threadErr || !thread) return new Response("Thread not found", { status: 404 });
 
-        // Optional: load PDF source context (RLS scopes to the user)
+        // Optional: load source context (works for any library item type)
         let systemPrompt = SYSTEM_PROMPT;
         if (sourceId) {
           const { data: item } = await supabase
             .from("library_items")
-            .select("title, pdf_text")
+            .select("title, type, pdf_text")
             .eq("id", sourceId)
             .maybeSingle();
           if (item?.pdf_text && item.pdf_text.length > 50) {
             const excerpt = item.pdf_text.slice(0, 60_000);
             systemPrompt +=
-              `\n\nThe student has attached a document titled "${item.title}". ` +
-              `Ground every answer in this document's content and quote short passages when useful. ` +
-              `If the answer isn't in the document, say so and answer from general knowledge.` +
-              `\n\n<document title="${item.title}">\n${excerpt}\n</document>`;
+              `\n\nThe student has attached a ${item.type} source titled "${item.title}". ` +
+              `Ground every answer in this source's content and quote short passages when useful. ` +
+              `If the answer isn't in the source, say so and answer from general knowledge.` +
+              `\n\n<source type="${item.type}" title="${item.title}">\n${excerpt}\n</source>`;
           }
         }
 
