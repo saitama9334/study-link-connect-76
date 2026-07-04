@@ -222,7 +222,7 @@ function StudyToolsPage() {
             <Sparkles className="h-3 w-3" /> AI-powered
           </div>
           <h1 className="mt-3 text-3xl font-bold tracking-tight text-secondary">Study Tools</h1>
-          <p className="mt-1 text-muted-foreground">Turn any PDF in your library into a study guide, quiz, flashcards, or notes.</p>
+          <p className="mt-1 text-muted-foreground">Turn any source — PDF, website, YouTube, image, audio, video, or a live lecture — into a study guide, quiz, flashcards, or notes.</p>
         </div>
         <Sheet>
           <SheetTrigger asChild>
