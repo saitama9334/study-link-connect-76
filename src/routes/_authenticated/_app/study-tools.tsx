@@ -124,31 +124,31 @@ function StudyToolsPage() {
 
   const selected = useMemo(() => items.find((i) => i.id === selectedId) ?? null, [items, selectedId]);
 
-  // Make sure we have plain text for an item — extract from PDF if needed and cache.
+  // Ensure we have plain text for an item — PDFs extract client-side; other kinds already have server-extracted text.
   async function ensureText(item: Item): Promise<string> {
-    if (item.pdf_text && item.pdf_text.length > 200) return item.pdf_text;
-    if (item.type !== "pdf" || !item.storage_path) {
-      throw new Error("This item has no extractable text yet.");
-    }
-    setExtracting(true);
-    try {
-      const { data, error } = await supabase.storage.from("library").createSignedUrl(item.storage_path, 600);
-      if (error || !data) throw new Error(error?.message ?? "Could not download PDF");
-      const buf = await (await fetch(data.signedUrl)).blob();
-      const file = new File([buf], `${item.title}.pdf`, { type: "application/pdf" });
-      const text = await extractPdfText(file);
-      if (text.length > 200) {
-        await supabase.from("library_items").update({ pdf_text: text }).eq("id", item.id);
+    if (item.pdf_text && item.pdf_text.length > 100) return item.pdf_text;
+    if (item.type === "pdf" && item.storage_path) {
+      setExtracting(true);
+      try {
+        const { data, error } = await supabase.storage.from("library").createSignedUrl(item.storage_path, 600);
+        if (error || !data) throw new Error(error?.message ?? "Could not download PDF");
+        const buf = await (await fetch(data.signedUrl)).blob();
+        const file = new File([buf], `${item.title}.pdf`, { type: "application/pdf" });
+        const text = await extractPdfText(file);
+        if (text.length > 200) {
+          await supabase.from("library_items").update({ pdf_text: text }).eq("id", item.id);
+        }
+        return text;
+      } finally {
+        setExtracting(false);
       }
-      return text;
-    } finally {
-      setExtracting(false);
     }
+    throw new Error("This source has no extractable text yet. Try re-adding it.");
   }
 
   async function run(mode: Mode) {
     if (!selected) {
-      toast.error("Pick a source from your library first.");
+      toast.error("Pick a source first.");
       return;
     }
     setActiveMode(mode);
@@ -156,7 +156,7 @@ function StudyToolsPage() {
     try {
       const text = await ensureText(selected);
       if (!text || text.length < 100) {
-        toast.error("Couldn't extract enough text from this PDF. (Scanned/image PDFs aren't supported yet.)");
+        toast.error("Couldn't extract enough text from this source.");
         return;
       }
       const saved = await generate({ data: { itemId: selected.id, mode, title: selected.title, text } });
