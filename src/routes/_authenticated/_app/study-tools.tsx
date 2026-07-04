@@ -365,6 +365,19 @@ function StudyToolsPage() {
   );
 }
 
+function SourceIcon({ kind }: { kind: SourceKind }) {
+  const C =
+    kind === "pdf" ? FileText :
+    kind === "website" ? LinkIcon :
+    kind === "youtube" ? Youtube :
+    kind === "image" ? ImageIcon :
+    kind === "audio" ? Music :
+    kind === "video" ? Video :
+    kind === "recording" ? Mic :
+    FileText;
+  return <C className="h-3.5 w-3.5 text-muted-foreground" />;
+}
+
 function HistoryRowItem({
   row, onOpen, onRename, onRegenerate, onDelete, busy,
 }: {
