@@ -281,7 +281,7 @@ function StudyToolsPage() {
           </div>
           <div className="text-xs text-muted-foreground">
             {selected
-              ? <>Ask questions about <span className="font-medium text-secondary">{selected.title}</span> — chat with this PDF as context.</>
+              ? <>Ask questions about <span className="font-medium text-secondary">{selected.title}</span> — chat with this source as context.</>
               : "Ask questions, get explanations, brainstorm — your personal study coach."}
           </div>
         </div>
@@ -290,24 +290,30 @@ function StudyToolsPage() {
 
 
       <Card className="mt-6 flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-
         <FileText className="h-5 w-5 text-primary" />
         <div className="flex-1">
           <div className="text-xs font-medium uppercase text-muted-foreground">Source</div>
           <Select value={selectedId} onValueChange={setSelectedId} disabled={loadingItems}>
             <SelectTrigger className="mt-1">
-              <SelectValue placeholder={loadingItems ? "Loading library…" : "Choose a PDF from your library"} />
+              <SelectValue placeholder={loadingItems ? "Loading library…" : "Choose a source — PDF, web page, video, audio…"} />
             </SelectTrigger>
             <SelectContent>
-              {items.filter((i) => i.type === "pdf").map((i) => (
-                <SelectItem key={i.id} value={i.id}>{i.title}</SelectItem>
+              {items.filter((i) => i.type !== "link").map((i) => (
+                <SelectItem key={i.id} value={i.id}>
+                  <span className="inline-flex items-center gap-2">
+                    <SourceIcon kind={i.type} />
+                    <span className="truncate">{i.title}</span>
+                    <Badge variant="outline" className="ml-1 text-[9px] uppercase">{i.type}</Badge>
+                  </span>
+                </SelectItem>
               ))}
-              {items.filter((i) => i.type === "pdf").length === 0 && (
-                <div className="p-3 text-sm text-muted-foreground">No PDFs yet. Upload one in My Library.</div>
+              {items.filter((i) => i.type !== "link").length === 0 && (
+                <div className="p-3 text-sm text-muted-foreground">No sources yet — add one below.</div>
               )}
             </SelectContent>
           </Select>
         </div>
+        <AddSource onCreated={(id) => { setSelectedId(id); refreshItems(); }} />
         {extracting && (
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <Loader2 className="h-3.5 w-3.5 animate-spin" /> Extracting text…
