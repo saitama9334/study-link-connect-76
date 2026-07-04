@@ -87,12 +87,12 @@ function ChatThread() {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, status]);
 
-  // Prefill composer once when a source PDF is attached to a fresh chat
+  // Prefill composer once when a source is attached to a fresh chat
   const prefilled = useRef(false);
   useEffect(() => {
     if (prefilled.current) return;
     if (!isLoading && messages.length === 0 && sourceTitle && input === "") {
-      setInput(`Give me a concise overview of "${sourceTitle}" and the 5 most important concepts I should know.`);
+      setInput(`Using "${sourceTitle}" as my source, give me a concise overview and the 5 most important concepts I should know.`);
       prefilled.current = true;
     }
   }, [isLoading, messages.length, sourceTitle, input]);
