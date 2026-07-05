@@ -40,12 +40,15 @@ export const Route = createFileRoute("/_authenticated/_app/study-tools")({
 
 type Mode = "study_guide" | "quiz" | "flashcards" | "notes" | "summary";
 type SourceKind = "pdf" | "link" | "website" | "youtube" | "image" | "audio" | "video" | "recording";
+type IngestionStatus = "queued" | "processing" | "completed" | "failed";
 type Item = {
   id: string;
   title: string;
   type: SourceKind;
   storage_path: string | null;
   pdf_text: string | null;
+  ingestion_status: IngestionStatus;
+  ingestion_error: string | null;
 };
 type HistoryRow = {
   id: string;
