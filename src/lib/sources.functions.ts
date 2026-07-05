@@ -10,6 +10,33 @@ function requireLovableKey() {
   return k;
 }
 
+async function startRun(supabaseClient: any, itemId: string, userId: string): Promise<string | null> {
+  const { data } = await supabaseClient
+    .from("library_ingestion_runs")
+    .insert({ item_id: itemId, user_id: userId, status: "processing" } as never)
+    .select("id")
+    .single();
+  return (data as any)?.id ?? null;
+}
+
+async function finishRun(
+  supabaseClient: any,
+  runId: string | null,
+  outcome: { status: "completed" | "failed"; extracted_text?: string | null; error?: string | null },
+) {
+  if (!runId) return;
+  await supabaseClient
+    .from("library_ingestion_runs")
+    .update({
+      status: outcome.status,
+      extracted_text: outcome.extracted_text ?? null,
+      char_count: outcome.extracted_text ? outcome.extracted_text.length : null,
+      error: outcome.error ?? null,
+      finished_at: new Date().toISOString(),
+    } as never)
+    .eq("id", runId);
+}
+
 // ---------- Website ingestion via Firecrawl ----------
 async function scrapeWebsite(url: string): Promise<{ markdown: string; title: string; description: string | null }> {
   const fcKey = process.env.FIRECRAWL_API_KEY;
