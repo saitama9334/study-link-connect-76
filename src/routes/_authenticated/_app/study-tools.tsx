@@ -29,6 +29,7 @@ import {
   StickyNote, Loader2, ChevronLeft, ChevronRight, FileQuestion, History, Pencil,
   Trash2, RefreshCw, Download, FileType2, Check, Bot, ArrowRight,
   Youtube, Link as LinkIcon, Image as ImageIcon, Music, Video, Mic,
+  Eye, AlertCircle, CheckCircle2, Clock,
 } from "lucide-react";
 import { AddSource } from "@/components/study/AddSource";
 
