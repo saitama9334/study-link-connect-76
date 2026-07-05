@@ -320,6 +320,7 @@ function StudyToolsPage() {
                     <SourceIcon kind={i.type} />
                     <span className="truncate">{i.title}</span>
                     <Badge variant="outline" className="ml-1 text-[9px] uppercase">{i.type}</Badge>
+                    <StatusPill status={i.ingestion_status} />
                   </span>
                 </SelectItem>
               ))}
@@ -336,6 +337,59 @@ function StudyToolsPage() {
           </div>
         )}
       </Card>
+
+      {selected && (
+        <Card className="mt-3 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-3">
+            <StatusPill status={selected.ingestion_status} />
+            <div className="min-w-0">
+              <div className="truncate text-sm font-medium text-secondary">{selected.title}</div>
+              <div className="truncate text-xs text-muted-foreground">
+                {selected.ingestion_status === "failed" && selected.ingestion_error
+                  ? selected.ingestion_error
+                  : selected.ingestion_status === "processing" || selected.ingestion_status === "queued"
+                    ? "Extracting text from this source…"
+                    : selected.pdf_text
+                      ? `${selected.pdf_text.length.toLocaleString()} characters extracted`
+                      : "No extracted text yet."}
+              </div>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setPreviewOpen(true)}
+              disabled={!selected.pdf_text || selected.pdf_text.length < 20}
+            >
+              <Eye className="mr-1 h-3.5 w-3.5" /> Preview text
+            </Button>
+            {(selected.ingestion_status === "failed" || (!selected.pdf_text && selected.type !== "pdf")) && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={retrying || selected.type === "pdf"}
+                onClick={async () => {
+                  setRetrying(true);
+                  try {
+                    await retryFn({ data: { itemId: selected.id } });
+                    toast.success("Extraction succeeded");
+                    refreshItems();
+                  } catch (e) {
+                    toast.error(e instanceof Error ? e.message : "Retry failed");
+                    refreshItems();
+                  } finally {
+                    setRetrying(false);
+                  }
+                }}
+              >
+                {retrying ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="mr-1 h-3.5 w-3.5" />}
+                Retry extraction
+              </Button>
+            )}
+          </div>
+        </Card>
+      )}
 
       {Object.entries(grouped).map(([group, tools]) => (
         <section key={group} className="mt-8">
