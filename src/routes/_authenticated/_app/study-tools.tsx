@@ -447,23 +447,12 @@ function StudyToolsPage() {
 
       <ResultDialog open={!!result} onClose={() => setResult(null)} result={result} />
 
-      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Eye className="h-4 w-4 text-primary" /> Extracted text
-            </DialogTitle>
-            <DialogDescription className="truncate">
-              {selected?.title} · {selected?.pdf_text?.length.toLocaleString() ?? 0} characters
-            </DialogDescription>
-          </DialogHeader>
-          <ScrollArea className="max-h-[65vh] rounded-md border bg-muted/30 p-3">
-            <pre className="whitespace-pre-wrap break-words text-xs leading-relaxed text-secondary">
-              {selected?.pdf_text ?? "No text yet."}
-            </pre>
-          </ScrollArea>
-        </DialogContent>
-      </Dialog>
+      <SourcePreviewDialog
+        open={previewOpen}
+        onOpenChange={setPreviewOpen}
+        item={selected}
+      />
+
     </div>
   );
 }
