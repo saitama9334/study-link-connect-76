@@ -422,7 +422,41 @@ function StudyToolsPage() {
       ))}
 
       <ResultDialog open={!!result} onClose={() => setResult(null)} result={result} />
+
+      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Eye className="h-4 w-4 text-primary" /> Extracted text
+            </DialogTitle>
+            <DialogDescription className="truncate">
+              {selected?.title} · {selected?.pdf_text?.length.toLocaleString() ?? 0} characters
+            </DialogDescription>
+          </DialogHeader>
+          <ScrollArea className="max-h-[65vh] rounded-md border bg-muted/30 p-3">
+            <pre className="whitespace-pre-wrap break-words text-xs leading-relaxed text-secondary">
+              {selected?.pdf_text ?? "No text yet."}
+            </pre>
+          </ScrollArea>
+        </DialogContent>
+      </Dialog>
     </div>
+  );
+}
+
+function StatusPill({ status }: { status: IngestionStatus }) {
+  const map: Record<IngestionStatus, { label: string; Icon: typeof Clock; cls: string }> = {
+    queued:     { label: "Queued",     Icon: Clock,        cls: "bg-muted text-muted-foreground border-border" },
+    processing: { label: "Processing", Icon: Loader2,      cls: "bg-primary/10 text-primary border-primary/30" },
+    completed:  { label: "Ready",      Icon: CheckCircle2, cls: "bg-emerald-500/10 text-emerald-600 border-emerald-500/30" },
+    failed:     { label: "Failed",     Icon: AlertCircle,  cls: "bg-destructive/10 text-destructive border-destructive/30" },
+  };
+  const { label, Icon, cls } = map[status];
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium ${cls}`}>
+      <Icon className={`h-3 w-3 ${status === "processing" ? "animate-spin" : ""}`} />
+      {label}
+    </span>
   );
 }
 
