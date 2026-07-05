@@ -75,6 +75,7 @@ export const ingestWebsite = createServerFn({ method: "POST" })
       .select("id,title")
       .single();
     if (insErr || !item) throw new Error(insErr?.message ?? "Insert failed");
+    const runId = await startRun(context.supabase, item.id, context.userId);
     try {
       const { markdown, title, description } = await scrapeWebsite(data.url);
       await context.supabase
@@ -87,12 +88,14 @@ export const ingestWebsite = createServerFn({ method: "POST" })
           ingestion_error: null,
         } as never)
         .eq("id", item.id);
+      await finishRun(context.supabase, runId, { status: "completed", extracted_text: markdown });
       return { id: item.id, title: title.slice(0, 180) };
     } catch (e: any) {
       await context.supabase
         .from("library_items")
         .update({ ingestion_status: "failed", ingestion_error: e?.message ?? "Failed" } as never)
         .eq("id", item.id);
+      await finishRun(context.supabase, runId, { status: "failed", error: e?.message ?? "Failed" });
       throw e;
     }
   });
