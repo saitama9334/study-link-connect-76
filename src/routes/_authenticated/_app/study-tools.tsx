@@ -118,6 +118,29 @@ function StudyToolsPage() {
 
   useEffect(() => { refreshItems(); }, []);
 
+  // Toast when a source finishes (transition from processing/queued -> completed/failed)
+  const prevStatusRef = useRef<Map<string, IngestionStatus>>(new Map());
+  useEffect(() => {
+    const prev = prevStatusRef.current;
+    for (const it of items) {
+      const before = prev.get(it.id);
+      const now = it.ingestion_status;
+      if (before && before !== now && (before === "processing" || before === "queued")) {
+        if (now === "completed") {
+          toast.success(`"${it.title}" is ready`, {
+            description: "Preview text or start a chat.",
+            action: { label: "Preview", onClick: () => { setSelectedId(it.id); setPreviewOpen(true); } },
+          });
+        } else if (now === "failed") {
+          toast.error(`"${it.title}" failed to process`, {
+            description: it.ingestion_error ?? "Extraction failed.",
+          });
+        }
+      }
+      prev.set(it.id, now);
+    }
+  }, [items]);
+
   // Poll while any item is processing/queued so status + preview refresh live
   useEffect(() => {
     const pending = items.some((i) => i.ingestion_status === "processing" || i.ingestion_status === "queued");
