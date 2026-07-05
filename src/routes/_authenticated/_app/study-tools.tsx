@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetDescription } from "@/components/ui/sheet";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
@@ -116,6 +117,29 @@ function StudyToolsPage() {
 
 
   useEffect(() => { refreshItems(); }, []);
+
+  // Toast when a source finishes (transition from processing/queued -> completed/failed)
+  const prevStatusRef = useRef<Map<string, IngestionStatus>>(new Map());
+  useEffect(() => {
+    const prev = prevStatusRef.current;
+    for (const it of items) {
+      const before = prev.get(it.id);
+      const now = it.ingestion_status;
+      if (before && before !== now && (before === "processing" || before === "queued")) {
+        if (now === "completed") {
+          toast.success(`"${it.title}" is ready`, {
+            description: "Preview text or start a chat.",
+            action: { label: "Preview", onClick: () => { setSelectedId(it.id); setPreviewOpen(true); } },
+          });
+        } else if (now === "failed") {
+          toast.error(`"${it.title}" failed to process`, {
+            description: it.ingestion_error ?? "Extraction failed.",
+          });
+        }
+      }
+      prev.set(it.id, now);
+    }
+  }, [items]);
 
   // Poll while any item is processing/queued so status + preview refresh live
   useEffect(() => {
@@ -423,23 +447,12 @@ function StudyToolsPage() {
 
       <ResultDialog open={!!result} onClose={() => setResult(null)} result={result} />
 
-      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Eye className="h-4 w-4 text-primary" /> Extracted text
-            </DialogTitle>
-            <DialogDescription className="truncate">
-              {selected?.title} · {selected?.pdf_text?.length.toLocaleString() ?? 0} characters
-            </DialogDescription>
-          </DialogHeader>
-          <ScrollArea className="max-h-[65vh] rounded-md border bg-muted/30 p-3">
-            <pre className="whitespace-pre-wrap break-words text-xs leading-relaxed text-secondary">
-              {selected?.pdf_text ?? "No text yet."}
-            </pre>
-          </ScrollArea>
-        </DialogContent>
-      </Dialog>
+      <SourcePreviewDialog
+        open={previewOpen}
+        onOpenChange={setPreviewOpen}
+        item={selected}
+      />
+
     </div>
   );
 }
@@ -459,6 +472,165 @@ function StatusPill({ status }: { status: IngestionStatus }) {
     </span>
   );
 }
+
+type IngestionRun = {
+  id: string;
+  status: IngestionStatus;
+  extracted_text: string | null;
+  char_count: number | null;
+  error: string | null;
+  started_at: string;
+  finished_at: string | null;
+};
+
+const PAGE_SIZE = 4000;
+
+function SourcePreviewDialog({
+  open, onOpenChange, item,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  item: Item | null;
+}) {
+  const [runs, setRuns] = useState<IngestionRun[]>([]);
+  const [loadingRuns, setLoadingRuns] = useState(false);
+  const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
+
+  // reset paging when item or run changes
+  useEffect(() => { setPage(0); }, [item?.id, selectedRunId]);
+
+  useEffect(() => {
+    if (!open || !item) return;
+    setLoadingRuns(true);
+    setSelectedRunId(null);
+    (async () => {
+      const { data } = await supabase
+        .from("library_ingestion_runs")
+        .select("id,status,extracted_text,char_count,error,started_at,finished_at")
+        .eq("item_id", item.id)
+        .order("created_at", { ascending: false })
+        .limit(20);
+      setRuns((data ?? []) as unknown as IngestionRun[]);
+      setLoadingRuns(false);
+    })();
+  }, [open, item?.id]);
+
+  const activeText = useMemo(() => {
+    if (selectedRunId) {
+      const r = runs.find((x) => x.id === selectedRunId);
+      return r?.extracted_text ?? "";
+    }
+    return item?.pdf_text ?? "";
+  }, [selectedRunId, runs, item]);
+
+  const total = activeText.length;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages - 1);
+  const chunk = total ? activeText.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE) : "";
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Eye className="h-4 w-4 text-primary" /> Source preview
+          </DialogTitle>
+          <DialogDescription className="truncate">
+            {item?.title} · {total.toLocaleString()} characters
+            {selectedRunId ? " · viewing past run" : " · latest"}
+          </DialogDescription>
+        </DialogHeader>
+
+        <Tabs defaultValue="text" className="mt-1">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="text">Extracted text</TabsTrigger>
+            <TabsTrigger value="runs" className="gap-1">
+              <History className="h-3.5 w-3.5" /> Runs {runs.length ? <Badge variant="secondary" className="ml-1">{runs.length}</Badge> : null}
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="text" className="mt-3">
+            {total === 0 ? (
+              <div className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
+                No text extracted yet.
+              </div>
+            ) : (
+              <>
+                <ScrollArea className="h-[55vh] rounded-md border bg-muted/30 p-3">
+                  <pre className="whitespace-pre-wrap break-words text-xs leading-relaxed text-secondary">
+                    {chunk}
+                  </pre>
+                </ScrollArea>
+                <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
+                  <span>
+                    Page {safePage + 1} / {totalPages} · showing {(safePage * PAGE_SIZE + 1).toLocaleString()}–
+                    {Math.min(total, safePage * PAGE_SIZE + PAGE_SIZE).toLocaleString()} of {total.toLocaleString()}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <Button size="icon" variant="outline" className="h-7 w-7"
+                      disabled={safePage === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button size="icon" variant="outline" className="h-7 w-7"
+                      disabled={safePage >= totalPages - 1} onClick={() => setPage((p) => p + 1)}>
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </div>
+              </>
+            )}
+          </TabsContent>
+
+          <TabsContent value="runs" className="mt-3">
+            {loadingRuns ? (
+              <div className="flex items-center justify-center py-10 text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" />
+              </div>
+            ) : runs.length === 0 ? (
+              <div className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
+                No past runs yet. Retries will show up here.
+              </div>
+            ) : (
+              <ScrollArea className="h-[55vh] pr-3">
+                <ul className="space-y-2">
+                  {runs.map((r) => {
+                    const active = r.id === selectedRunId;
+                    return (
+                      <li key={r.id}>
+                        <button
+                          onClick={() => setSelectedRunId(active ? null : r.id)}
+                          className={`w-full rounded-lg border p-3 text-left transition-colors ${active ? "border-primary/50 bg-primary/5" : "bg-card hover:bg-accent/30"}`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <StatusPill status={r.status} />
+                            <span className="text-[11px] text-muted-foreground">
+                              {new Date(r.started_at).toLocaleString()}
+                            </span>
+                          </div>
+                          <div className="mt-2 text-xs text-muted-foreground">
+                            {r.status === "failed"
+                              ? (r.error ?? "Failed")
+                              : `${(r.char_count ?? r.extracted_text?.length ?? 0).toLocaleString()} characters extracted`}
+                          </div>
+                          {active && r.extracted_text && (
+                            <div className="mt-2 text-[11px] text-primary">Showing this run in Extracted text tab</div>
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </ScrollArea>
+            )}
+          </TabsContent>
+        </Tabs>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+
 
 function SourceIcon({ kind }: { kind: SourceKind }) {
   const C =

@@ -10,6 +10,33 @@ function requireLovableKey() {
   return k;
 }
 
+async function startRun(supabaseClient: any, itemId: string, userId: string): Promise<string | null> {
+  const { data } = await supabaseClient
+    .from("library_ingestion_runs")
+    .insert({ item_id: itemId, user_id: userId, status: "processing" } as never)
+    .select("id")
+    .single();
+  return (data as any)?.id ?? null;
+}
+
+async function finishRun(
+  supabaseClient: any,
+  runId: string | null,
+  outcome: { status: "completed" | "failed"; extracted_text?: string | null; error?: string | null },
+) {
+  if (!runId) return;
+  await supabaseClient
+    .from("library_ingestion_runs")
+    .update({
+      status: outcome.status,
+      extracted_text: outcome.extracted_text ?? null,
+      char_count: outcome.extracted_text ? outcome.extracted_text.length : null,
+      error: outcome.error ?? null,
+      finished_at: new Date().toISOString(),
+    } as never)
+    .eq("id", runId);
+}
+
 // ---------- Website ingestion via Firecrawl ----------
 async function scrapeWebsite(url: string): Promise<{ markdown: string; title: string; description: string | null }> {
   const fcKey = process.env.FIRECRAWL_API_KEY;
@@ -48,6 +75,7 @@ export const ingestWebsite = createServerFn({ method: "POST" })
       .select("id,title")
       .single();
     if (insErr || !item) throw new Error(insErr?.message ?? "Insert failed");
+    const runId = await startRun(context.supabase, item.id, context.userId);
     try {
       const { markdown, title, description } = await scrapeWebsite(data.url);
       await context.supabase
@@ -60,12 +88,14 @@ export const ingestWebsite = createServerFn({ method: "POST" })
           ingestion_error: null,
         } as never)
         .eq("id", item.id);
+      await finishRun(context.supabase, runId, { status: "completed", extracted_text: markdown });
       return { id: item.id, title: title.slice(0, 180) };
     } catch (e: any) {
       await context.supabase
         .from("library_items")
         .update({ ingestion_status: "failed", ingestion_error: e?.message ?? "Failed" } as never)
         .eq("id", item.id);
+      await finishRun(context.supabase, runId, { status: "failed", error: e?.message ?? "Failed" });
       throw e;
     }
   });
@@ -126,6 +156,7 @@ export const ingestYoutube = createServerFn({ method: "POST" })
       .select("id,title")
       .single();
     if (insErr || !item) throw new Error(insErr?.message ?? "Insert failed");
+    const runId = await startRun(context.supabase, item.id, context.userId);
     try {
       const { transcript, title } = await fetchYoutubeTranscript(id);
       await context.supabase
@@ -137,12 +168,14 @@ export const ingestYoutube = createServerFn({ method: "POST" })
           ingestion_error: null,
         } as never)
         .eq("id", item.id);
+      await finishRun(context.supabase, runId, { status: "completed", extracted_text: transcript });
       return { id: item.id, title: title.slice(0, 180) };
     } catch (e: any) {
       await context.supabase
         .from("library_items")
         .update({ ingestion_status: "failed", ingestion_error: e?.message ?? "Failed" } as never)
         .eq("id", item.id);
+      await finishRun(context.supabase, runId, { status: "failed", error: e?.message ?? "Failed" });
       throw e;
     }
   });
@@ -231,6 +264,7 @@ export const processMediaItem = createServerFn({ method: "POST" })
       .from("library_items")
       .update({ ingestion_status: "processing", ingestion_error: null } as never)
       .eq("id", item.id);
+    const runId = await startRun(context.supabase, item.id, context.userId);
     try {
       const extractedText = await runMediaExtraction(context.supabase, item as any);
       if (!extractedText || extractedText.length < 20) {
@@ -245,12 +279,14 @@ export const processMediaItem = createServerFn({ method: "POST" })
         } as never)
         .eq("id", item.id);
       if (upErr) throw new Error(upErr.message);
+      await finishRun(context.supabase, runId, { status: "completed", extracted_text: extractedText });
       return { id: item.id, chars: extractedText.length };
     } catch (e: any) {
       await context.supabase
         .from("library_items")
         .update({ ingestion_status: "failed", ingestion_error: e?.message ?? "Failed" } as never)
         .eq("id", item.id);
+      await finishRun(context.supabase, runId, { status: "failed", error: e?.message ?? "Failed" });
       throw e;
     }
   });
@@ -271,11 +307,14 @@ export const retryIngestion = createServerFn({ method: "POST" })
       .from("library_items")
       .update({ ingestion_status: "processing", ingestion_error: null } as never)
       .eq("id", item.id);
+    const runId = await startRun(context.supabase, item.id, context.userId);
     try {
       const kind = item.type as string;
+      let extracted = "";
       if (kind === "website") {
         if (!item.url) throw new Error("Missing URL to retry.");
         const { markdown, title, description } = await scrapeWebsite(item.url);
+        extracted = markdown;
         await context.supabase.from("library_items").update({
           title: title.slice(0, 180), description, pdf_text: markdown,
           ingestion_status: "completed", ingestion_error: null,
@@ -285,6 +324,7 @@ export const retryIngestion = createServerFn({ method: "POST" })
         const id = extractYouTubeId(item.url);
         if (!id) throw new Error("Not a YouTube URL.");
         const { transcript, title } = await fetchYoutubeTranscript(id);
+        extracted = transcript;
         await context.supabase.from("library_items").update({
           title: title.slice(0, 180), pdf_text: transcript,
           ingestion_status: "completed", ingestion_error: null,
@@ -292,16 +332,19 @@ export const retryIngestion = createServerFn({ method: "POST" })
       } else {
         const text = await runMediaExtraction(context.supabase, item as any);
         if (!text || text.length < 20) throw new Error("Could not extract meaningful content.");
+        extracted = text;
         await context.supabase.from("library_items").update({
           pdf_text: text, ingestion_status: "completed", ingestion_error: null,
         } as never).eq("id", item.id);
       }
+      await finishRun(context.supabase, runId, { status: "completed", extracted_text: extracted });
       return { id: item.id, ok: true };
     } catch (e: any) {
       await context.supabase
         .from("library_items")
         .update({ ingestion_status: "failed", ingestion_error: e?.message ?? "Failed" } as never)
         .eq("id", item.id);
+      await finishRun(context.supabase, runId, { status: "failed", error: e?.message ?? "Failed" });
       throw e;
     }
   });
