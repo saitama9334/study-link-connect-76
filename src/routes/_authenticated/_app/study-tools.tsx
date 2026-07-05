@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { generateStudyContent } from "@/lib/aiStudy.functions";
+import { retryIngestion } from "@/lib/sources.functions";
 import { extractPdfText } from "@/lib/pdfExtract";
 import { exportStudyToPdf, exportStudyToDoc } from "@/lib/exportStudy";
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,7 @@ import {
   StickyNote, Loader2, ChevronLeft, ChevronRight, FileQuestion, History, Pencil,
   Trash2, RefreshCw, Download, FileType2, Check, Bot, ArrowRight,
   Youtube, Link as LinkIcon, Image as ImageIcon, Music, Video, Mic,
+  Eye, AlertCircle, CheckCircle2, Clock,
 } from "lucide-react";
 import { AddSource } from "@/components/study/AddSource";
 
@@ -38,12 +40,15 @@ export const Route = createFileRoute("/_authenticated/_app/study-tools")({
 
 type Mode = "study_guide" | "quiz" | "flashcards" | "notes" | "summary";
 type SourceKind = "pdf" | "link" | "website" | "youtube" | "image" | "audio" | "video" | "recording";
+type IngestionStatus = "queued" | "processing" | "completed" | "failed";
 type Item = {
   id: string;
   title: string;
   type: SourceKind;
   storage_path: string | null;
   pdf_text: string | null;
+  ingestion_status: IngestionStatus;
+  ingestion_error: string | null;
 };
 type HistoryRow = {
   id: string;
@@ -73,8 +78,11 @@ function StudyToolsPage() {
   const [history, setHistory] = useState<HistoryRow[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const generate = useServerFn(generateStudyContent);
+  const retryFn = useServerFn(retryIngestion);
   const navigate = useNavigate();
   const [openingChat, setOpeningChat] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   async function openChatWithSource() {
     if (!selected) {
@@ -100,14 +108,22 @@ function StudyToolsPage() {
   async function refreshItems() {
     const { data } = await supabase
       .from("library_items")
-      .select("id,title,type,storage_path,pdf_text")
+      .select("id,title,type,storage_path,pdf_text,ingestion_status,ingestion_error")
       .order("created_at", { ascending: false });
-    setItems((data ?? []) as Item[]);
+    setItems((data ?? []) as unknown as Item[]);
     setLoadingItems(false);
   }
 
 
   useEffect(() => { refreshItems(); }, []);
+
+  // Poll while any item is processing/queued so status + preview refresh live
+  useEffect(() => {
+    const pending = items.some((i) => i.ingestion_status === "processing" || i.ingestion_status === "queued");
+    if (!pending) return;
+    const t = setInterval(refreshItems, 2500);
+    return () => clearInterval(t);
+  }, [items]);
 
   const refreshHistory = useCallback(async () => {
     setLoadingHistory(true);
@@ -304,6 +320,7 @@ function StudyToolsPage() {
                     <SourceIcon kind={i.type} />
                     <span className="truncate">{i.title}</span>
                     <Badge variant="outline" className="ml-1 text-[9px] uppercase">{i.type}</Badge>
+                    <StatusPill status={i.ingestion_status} />
                   </span>
                 </SelectItem>
               ))}
@@ -320,6 +337,59 @@ function StudyToolsPage() {
           </div>
         )}
       </Card>
+
+      {selected && (
+        <Card className="mt-3 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-3">
+            <StatusPill status={selected.ingestion_status} />
+            <div className="min-w-0">
+              <div className="truncate text-sm font-medium text-secondary">{selected.title}</div>
+              <div className="truncate text-xs text-muted-foreground">
+                {selected.ingestion_status === "failed" && selected.ingestion_error
+                  ? selected.ingestion_error
+                  : selected.ingestion_status === "processing" || selected.ingestion_status === "queued"
+                    ? "Extracting text from this source…"
+                    : selected.pdf_text
+                      ? `${selected.pdf_text.length.toLocaleString()} characters extracted`
+                      : "No extracted text yet."}
+              </div>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setPreviewOpen(true)}
+              disabled={!selected.pdf_text || selected.pdf_text.length < 20}
+            >
+              <Eye className="mr-1 h-3.5 w-3.5" /> Preview text
+            </Button>
+            {(selected.ingestion_status === "failed" || (!selected.pdf_text && selected.type !== "pdf")) && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={retrying || selected.type === "pdf"}
+                onClick={async () => {
+                  setRetrying(true);
+                  try {
+                    await retryFn({ data: { itemId: selected.id } });
+                    toast.success("Extraction succeeded");
+                    refreshItems();
+                  } catch (e) {
+                    toast.error(e instanceof Error ? e.message : "Retry failed");
+                    refreshItems();
+                  } finally {
+                    setRetrying(false);
+                  }
+                }}
+              >
+                {retrying ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="mr-1 h-3.5 w-3.5" />}
+                Retry extraction
+              </Button>
+            )}
+          </div>
+        </Card>
+      )}
 
       {Object.entries(grouped).map(([group, tools]) => (
         <section key={group} className="mt-8">
@@ -352,7 +422,41 @@ function StudyToolsPage() {
       ))}
 
       <ResultDialog open={!!result} onClose={() => setResult(null)} result={result} />
+
+      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Eye className="h-4 w-4 text-primary" /> Extracted text
+            </DialogTitle>
+            <DialogDescription className="truncate">
+              {selected?.title} · {selected?.pdf_text?.length.toLocaleString() ?? 0} characters
+            </DialogDescription>
+          </DialogHeader>
+          <ScrollArea className="max-h-[65vh] rounded-md border bg-muted/30 p-3">
+            <pre className="whitespace-pre-wrap break-words text-xs leading-relaxed text-secondary">
+              {selected?.pdf_text ?? "No text yet."}
+            </pre>
+          </ScrollArea>
+        </DialogContent>
+      </Dialog>
     </div>
+  );
+}
+
+function StatusPill({ status }: { status: IngestionStatus }) {
+  const map: Record<IngestionStatus, { label: string; Icon: typeof Clock; cls: string }> = {
+    queued:     { label: "Queued",     Icon: Clock,        cls: "bg-muted text-muted-foreground border-border" },
+    processing: { label: "Processing", Icon: Loader2,      cls: "bg-primary/10 text-primary border-primary/30" },
+    completed:  { label: "Ready",      Icon: CheckCircle2, cls: "bg-emerald-500/10 text-emerald-600 border-emerald-500/30" },
+    failed:     { label: "Failed",     Icon: AlertCircle,  cls: "bg-destructive/10 text-destructive border-destructive/30" },
+  };
+  const { label, Icon, cls } = map[status];
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium ${cls}`}>
+      <Icon className={`h-3 w-3 ${status === "processing" ? "animate-spin" : ""}`} />
+      {label}
+    </span>
   );
 }
 

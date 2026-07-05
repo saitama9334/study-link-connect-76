@@ -293,6 +293,8 @@ export type Database = {
           file_size: number | null
           folder_id: string | null
           id: string
+          ingestion_error: string | null
+          ingestion_status: Database["public"]["Enums"]["ingestion_status"]
           mime_type: string | null
           pdf_text: string | null
           search_tsv: unknown
@@ -311,6 +313,8 @@ export type Database = {
           file_size?: number | null
           folder_id?: string | null
           id?: string
+          ingestion_error?: string | null
+          ingestion_status?: Database["public"]["Enums"]["ingestion_status"]
           mime_type?: string | null
           pdf_text?: string | null
           search_tsv?: unknown
@@ -329,6 +333,8 @@ export type Database = {
           file_size?: number | null
           folder_id?: string | null
           id?: string
+          ingestion_error?: string | null
+          ingestion_status?: Database["public"]["Enums"]["ingestion_status"]
           mime_type?: string | null
           pdf_text?: string | null
           search_tsv?: unknown
@@ -718,6 +724,7 @@ export type Database = {
     }
     Enums: {
       conversation_kind: "dm" | "folder"
+      ingestion_status: "queued" | "processing" | "completed" | "failed"
       library_item_type:
         | "pdf"
         | "link"
@@ -857,6 +864,7 @@ export const Constants = {
   public: {
     Enums: {
       conversation_kind: ["dm", "folder"],
+      ingestion_status: ["queued", "processing", "completed", "failed"],
       library_item_type: [
         "pdf",
         "link",

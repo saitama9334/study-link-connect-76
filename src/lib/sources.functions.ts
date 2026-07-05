@@ -11,43 +11,63 @@ function requireLovableKey() {
 }
 
 // ---------- Website ingestion via Firecrawl ----------
+async function scrapeWebsite(url: string): Promise<{ markdown: string; title: string; description: string | null }> {
+  const fcKey = process.env.FIRECRAWL_API_KEY;
+  if (!fcKey) throw new Error("Firecrawl is not connected.");
+  const { default: Firecrawl } = await import("@mendable/firecrawl-js");
+  const fc = new Firecrawl({ apiKey: fcKey });
+  let result: any;
+  try {
+    result = await fc.scrape(url, { formats: ["markdown"], onlyMainContent: true });
+  } catch (e: any) {
+    throw new Error(`Couldn't fetch that page: ${e?.message ?? "scrape failed"}`);
+  }
+  const markdown: string = (result?.markdown as string) ?? (result?.data?.markdown as string) ?? "";
+  const meta = result?.metadata ?? result?.data?.metadata ?? {};
+  const title: string = (meta?.title as string) || url;
+  if (!markdown || markdown.length < 50) {
+    throw new Error("Could not extract meaningful text from that URL.");
+  }
+  return { markdown, title, description: (meta?.description as string) ?? null };
+}
+
 export const ingestWebsite = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ url: z.string().url() }).parse)
   .handler(async ({ data, context }) => {
-    const fcKey = process.env.FIRECRAWL_API_KEY;
-    if (!fcKey) throw new Error("Firecrawl is not connected.");
-    const { default: Firecrawl } = await import("@mendable/firecrawl-js");
-    const fc = new Firecrawl({ apiKey: fcKey });
-    let result: any;
-    try {
-      result = await fc.scrape(data.url, { formats: ["markdown"], onlyMainContent: true });
-    } catch (e: any) {
-      throw new Error(`Couldn't fetch that page: ${e?.message ?? "scrape failed"}`);
-    }
-    const markdown: string =
-      (result?.markdown as string) ??
-      (result?.data?.markdown as string) ??
-      "";
-    const meta = result?.metadata ?? result?.data?.metadata ?? {};
-    const title: string = (meta?.title as string) || data.url;
-    if (!markdown || markdown.length < 50) {
-      throw new Error("Could not extract meaningful text from that URL.");
-    }
-    const { data: item, error } = await context.supabase
+    // Insert a queued row first so the UI can show progress
+    const { data: item, error: insErr } = await context.supabase
       .from("library_items")
       .insert({
         user_id: context.userId,
         type: "website" as never,
-        title: title.slice(0, 180),
-        description: (meta?.description as string) ?? null,
+        title: data.url,
         url: data.url,
-        pdf_text: markdown,
-      })
+        ingestion_status: "processing",
+      } as never)
       .select("id,title")
       .single();
-    if (error) throw new Error(error.message);
-    return item;
+    if (insErr || !item) throw new Error(insErr?.message ?? "Insert failed");
+    try {
+      const { markdown, title, description } = await scrapeWebsite(data.url);
+      await context.supabase
+        .from("library_items")
+        .update({
+          title: title.slice(0, 180),
+          description,
+          pdf_text: markdown,
+          ingestion_status: "completed",
+          ingestion_error: null,
+        } as never)
+        .eq("id", item.id);
+      return { id: item.id, title: title.slice(0, 180) };
+    } catch (e: any) {
+      await context.supabase
+        .from("library_items")
+        .update({ ingestion_status: "failed", ingestion_error: e?.message ?? "Failed" } as never)
+        .eq("id", item.id);
+      throw e;
+    }
   });
 
 // ---------- YouTube ingestion ----------
@@ -94,23 +114,107 @@ export const ingestYoutube = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const id = extractYouTubeId(data.url);
     if (!id) throw new Error("That doesn't look like a YouTube URL.");
-    const { transcript, title } = await fetchYoutubeTranscript(id);
-    const { data: item, error } = await context.supabase
+    const { data: item, error: insErr } = await context.supabase
       .from("library_items")
       .insert({
         user_id: context.userId,
         type: "youtube" as never,
-        title: title.slice(0, 180),
+        title: data.url,
         url: data.url,
-        pdf_text: transcript,
-      })
+        ingestion_status: "processing",
+      } as never)
       .select("id,title")
       .single();
-    if (error) throw new Error(error.message);
-    return item;
+    if (insErr || !item) throw new Error(insErr?.message ?? "Insert failed");
+    try {
+      const { transcript, title } = await fetchYoutubeTranscript(id);
+      await context.supabase
+        .from("library_items")
+        .update({
+          title: title.slice(0, 180),
+          pdf_text: transcript,
+          ingestion_status: "completed",
+          ingestion_error: null,
+        } as never)
+        .eq("id", item.id);
+      return { id: item.id, title: title.slice(0, 180) };
+    } catch (e: any) {
+      await context.supabase
+        .from("library_items")
+        .update({ ingestion_status: "failed", ingestion_error: e?.message ?? "Failed" } as never)
+        .eq("id", item.id);
+      throw e;
+    }
   });
 
 // ---------- Media (image / audio / video) processing ----------
+async function runMediaExtraction(
+  supabaseClient: any,
+  item: { id: string; type: string; title: string; storage_path: string | null; mime_type: string | null },
+): Promise<string> {
+  if (!item.storage_path) throw new Error("No file to process.");
+  const { data: signed, error: signErr } = await supabaseClient.storage
+    .from("library")
+    .createSignedUrl(item.storage_path, 600);
+  if (signErr || !signed) throw new Error(signErr?.message ?? "Could not access file.");
+  const signedUrl = signed.signedUrl;
+  const key = requireLovableKey();
+  const kind = item.type;
+
+  if (kind === "image") {
+    const res = await fetch(`${LOVABLE_AI}/chat/completions`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "google/gemini-2.5-flash",
+        messages: [
+          {
+            role: "system",
+            content:
+              "Extract ALL readable text from the image verbatim, then add a short description of any diagrams/figures. Output plain text only.",
+          },
+          {
+            role: "user",
+            content: [
+              { type: "text", text: `Extract everything from this image titled "${item.title}".` },
+              { type: "image_url", image_url: { url: signedUrl } },
+            ],
+          },
+        ],
+      }),
+    });
+    if (!res.ok) throw new Error(`Image extraction failed: ${res.status} ${await res.text().catch(() => "")}`);
+    const j = await res.json();
+    return j?.choices?.[0]?.message?.content ?? "";
+  }
+
+  if (kind === "audio" || kind === "video" || kind === "recording") {
+    const fileRes = await fetch(signedUrl);
+    if (!fileRes.ok) throw new Error("Could not download media file.");
+    const blob = await fileRes.blob();
+    const mime = item.mime_type || blob.type || "audio/webm";
+    const ext =
+      mime.includes("wav") ? "wav" :
+      mime.includes("mp3") || mime.includes("mpeg") ? "mp3" :
+      mime.includes("m4a") || mime.includes("mp4") ? "m4a" :
+      mime.includes("ogg") ? "ogg" :
+      mime.includes("webm") ? "webm" : "webm";
+    const form = new FormData();
+    form.append("model", "openai/gpt-4o-mini-transcribe");
+    form.append("file", blob, `media.${ext}`);
+    const tRes = await fetch(`${LOVABLE_AI}/audio/transcriptions`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}` },
+      body: form,
+    });
+    if (!tRes.ok) throw new Error(`Transcription failed: ${tRes.status} ${await tRes.text().catch(() => "")}`);
+    const tJson = await tRes.json();
+    return tJson?.text ?? "";
+  }
+
+  throw new Error("Unsupported media type.");
+}
+
 export const processMediaItem = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ itemId: z.string().uuid() }).parse)
@@ -121,85 +225,85 @@ export const processMediaItem = createServerFn({ method: "POST" })
       .eq("id", data.itemId)
       .maybeSingle();
     if (itemErr || !item) throw new Error("Item not found.");
-    if (item.pdf_text && item.pdf_text.length > 200) {
-      return { id: item.id, cached: true };
-    }
-    if (!item.storage_path) throw new Error("No file to process.");
+    if (item.pdf_text && item.pdf_text.length > 200) return { id: item.id, cached: true };
 
-    const { data: signed, error: signErr } = await context.supabase.storage
-      .from("library")
-      .createSignedUrl(item.storage_path, 600);
-    if (signErr || !signed) throw new Error(signErr?.message ?? "Could not access file.");
-    const signedUrl = signed.signedUrl;
-
-    const key = requireLovableKey();
-    const kind = item.type as string;
-    let extractedText = "";
-
-    if (kind === "image") {
-      // Vision: extract text + describe with Gemini
-      const res = await fetch(`${LOVABLE_AI}/chat/completions`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: "google/gemini-2.5-flash",
-          messages: [
-            {
-              role: "system",
-              content:
-                "Extract ALL readable text from the image verbatim, then add a short description of any diagrams/figures. Output plain text only.",
-            },
-            {
-              role: "user",
-              content: [
-                { type: "text", text: `Extract everything from this image titled "${item.title}".` },
-                { type: "image_url", image_url: { url: signedUrl } },
-              ],
-            },
-          ],
-        }),
-      });
-      if (!res.ok) throw new Error(`Image extraction failed: ${res.status} ${await res.text().catch(() => "")}`);
-      const j = await res.json();
-      extractedText = j?.choices?.[0]?.message?.content ?? "";
-    } else if (kind === "audio" || kind === "video" || kind === "recording") {
-      // Download file and forward to transcription endpoint
-      const fileRes = await fetch(signedUrl);
-      if (!fileRes.ok) throw new Error("Could not download media file.");
-      const blob = await fileRes.blob();
-      // Guess extension for filename
-      const mime = item.mime_type || blob.type || "audio/webm";
-      const ext =
-        mime.includes("wav") ? "wav" :
-        mime.includes("mp3") || mime.includes("mpeg") ? "mp3" :
-        mime.includes("m4a") || mime.includes("mp4") ? "m4a" :
-        mime.includes("ogg") ? "ogg" :
-        mime.includes("webm") ? "webm" : "webm";
-      const form = new FormData();
-      form.append("model", "openai/gpt-4o-mini-transcribe");
-      form.append("file", blob, `media.${ext}`);
-      const tRes = await fetch(`${LOVABLE_AI}/audio/transcriptions`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${key}` },
-        body: form,
-      });
-      if (!tRes.ok) throw new Error(`Transcription failed: ${tRes.status} ${await tRes.text().catch(() => "")}`);
-      const tJson = await tRes.json();
-      extractedText = tJson?.text ?? "";
-    } else {
-      throw new Error("Unsupported media type.");
-    }
-
-    if (!extractedText || extractedText.length < 20) {
-      throw new Error("Could not extract meaningful content from that file.");
-    }
-
-    const { error: upErr } = await context.supabase
+    await context.supabase
       .from("library_items")
-      .update({ pdf_text: extractedText })
+      .update({ ingestion_status: "processing", ingestion_error: null } as never)
       .eq("id", item.id);
-    if (upErr) throw new Error(upErr.message);
-    return { id: item.id, chars: extractedText.length };
+    try {
+      const extractedText = await runMediaExtraction(context.supabase, item as any);
+      if (!extractedText || extractedText.length < 20) {
+        throw new Error("Could not extract meaningful content from that file.");
+      }
+      const { error: upErr } = await context.supabase
+        .from("library_items")
+        .update({
+          pdf_text: extractedText,
+          ingestion_status: "completed",
+          ingestion_error: null,
+        } as never)
+        .eq("id", item.id);
+      if (upErr) throw new Error(upErr.message);
+      return { id: item.id, chars: extractedText.length };
+    } catch (e: any) {
+      await context.supabase
+        .from("library_items")
+        .update({ ingestion_status: "failed", ingestion_error: e?.message ?? "Failed" } as never)
+        .eq("id", item.id);
+      throw e;
+    }
+  });
+
+// ---------- Retry (works for website / youtube / media) ----------
+export const retryIngestion = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ itemId: z.string().uuid() }).parse)
+  .handler(async ({ data, context }) => {
+    const { data: item, error } = await context.supabase
+      .from("library_items")
+      .select("id,type,title,url,storage_path,mime_type")
+      .eq("id", data.itemId)
+      .maybeSingle();
+    if (error || !item) throw new Error("Item not found.");
+
+    await context.supabase
+      .from("library_items")
+      .update({ ingestion_status: "processing", ingestion_error: null } as never)
+      .eq("id", item.id);
+    try {
+      const kind = item.type as string;
+      if (kind === "website") {
+        if (!item.url) throw new Error("Missing URL to retry.");
+        const { markdown, title, description } = await scrapeWebsite(item.url);
+        await context.supabase.from("library_items").update({
+          title: title.slice(0, 180), description, pdf_text: markdown,
+          ingestion_status: "completed", ingestion_error: null,
+        } as never).eq("id", item.id);
+      } else if (kind === "youtube") {
+        if (!item.url) throw new Error("Missing URL to retry.");
+        const id = extractYouTubeId(item.url);
+        if (!id) throw new Error("Not a YouTube URL.");
+        const { transcript, title } = await fetchYoutubeTranscript(id);
+        await context.supabase.from("library_items").update({
+          title: title.slice(0, 180), pdf_text: transcript,
+          ingestion_status: "completed", ingestion_error: null,
+        } as never).eq("id", item.id);
+      } else {
+        const text = await runMediaExtraction(context.supabase, item as any);
+        if (!text || text.length < 20) throw new Error("Could not extract meaningful content.");
+        await context.supabase.from("library_items").update({
+          pdf_text: text, ingestion_status: "completed", ingestion_error: null,
+        } as never).eq("id", item.id);
+      }
+      return { id: item.id, ok: true };
+    } catch (e: any) {
+      await context.supabase
+        .from("library_items")
+        .update({ ingestion_status: "failed", ingestion_error: e?.message ?? "Failed" } as never)
+        .eq("id", item.id);
+      throw e;
+    }
   });
 
 // ---------- Create a recording/upload placeholder item ----------
@@ -224,6 +328,7 @@ export const createMediaItem = createServerFn({ method: "POST" })
         storage_path: data.storagePath,
         mime_type: data.mimeType,
         duration_seconds: data.durationSeconds ?? null,
+        ingestion_status: "queued",
       } as never)
       .select("id,title")
       .single();
