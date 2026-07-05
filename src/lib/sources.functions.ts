@@ -264,6 +264,7 @@ export const processMediaItem = createServerFn({ method: "POST" })
       .from("library_items")
       .update({ ingestion_status: "processing", ingestion_error: null } as never)
       .eq("id", item.id);
+    const runId = await startRun(context.supabase, item.id, context.userId);
     try {
       const extractedText = await runMediaExtraction(context.supabase, item as any);
       if (!extractedText || extractedText.length < 20) {
@@ -278,12 +279,14 @@ export const processMediaItem = createServerFn({ method: "POST" })
         } as never)
         .eq("id", item.id);
       if (upErr) throw new Error(upErr.message);
+      await finishRun(context.supabase, runId, { status: "completed", extracted_text: extractedText });
       return { id: item.id, chars: extractedText.length };
     } catch (e: any) {
       await context.supabase
         .from("library_items")
         .update({ ingestion_status: "failed", ingestion_error: e?.message ?? "Failed" } as never)
         .eq("id", item.id);
+      await finishRun(context.supabase, runId, { status: "failed", error: e?.message ?? "Failed" });
       throw e;
     }
   });
