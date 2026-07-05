@@ -108,14 +108,22 @@ function StudyToolsPage() {
   async function refreshItems() {
     const { data } = await supabase
       .from("library_items")
-      .select("id,title,type,storage_path,pdf_text")
+      .select("id,title,type,storage_path,pdf_text,ingestion_status,ingestion_error")
       .order("created_at", { ascending: false });
-    setItems((data ?? []) as Item[]);
+    setItems((data ?? []) as unknown as Item[]);
     setLoadingItems(false);
   }
 
 
   useEffect(() => { refreshItems(); }, []);
+
+  // Poll while any item is processing/queued so status + preview refresh live
+  useEffect(() => {
+    const pending = items.some((i) => i.ingestion_status === "processing" || i.ingestion_status === "queued");
+    if (!pending) return;
+    const t = setInterval(refreshItems, 2500);
+    return () => clearInterval(t);
+  }, [items]);
 
   const refreshHistory = useCallback(async () => {
     setLoadingHistory(true);
