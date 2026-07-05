@@ -78,8 +78,11 @@ function StudyToolsPage() {
   const [history, setHistory] = useState<HistoryRow[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const generate = useServerFn(generateStudyContent);
+  const retryFn = useServerFn(retryIngestion);
   const navigate = useNavigate();
   const [openingChat, setOpeningChat] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   async function openChatWithSource() {
     if (!selected) {
