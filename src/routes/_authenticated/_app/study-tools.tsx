@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { generateStudyContent } from "@/lib/aiStudy.functions";
+import { retryIngestion } from "@/lib/sources.functions";
 import { extractPdfText } from "@/lib/pdfExtract";
 import { exportStudyToPdf, exportStudyToDoc } from "@/lib/exportStudy";
 import { Button } from "@/components/ui/button";
