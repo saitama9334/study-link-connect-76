@@ -285,6 +285,53 @@ export type Database = {
         }
         Relationships: []
       }
+      library_ingestion_runs: {
+        Row: {
+          char_count: number | null
+          created_at: string
+          error: string | null
+          extracted_text: string | null
+          finished_at: string | null
+          id: string
+          item_id: string
+          started_at: string
+          status: Database["public"]["Enums"]["ingestion_status"]
+          user_id: string
+        }
+        Insert: {
+          char_count?: number | null
+          created_at?: string
+          error?: string | null
+          extracted_text?: string | null
+          finished_at?: string | null
+          id?: string
+          item_id: string
+          started_at?: string
+          status?: Database["public"]["Enums"]["ingestion_status"]
+          user_id: string
+        }
+        Update: {
+          char_count?: number | null
+          created_at?: string
+          error?: string | null
+          extracted_text?: string | null
+          finished_at?: string | null
+          id?: string
+          item_id?: string
+          started_at?: string
+          status?: Database["public"]["Enums"]["ingestion_status"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_ingestion_runs_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "library_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       library_items: {
         Row: {
           created_at: string
