@@ -233,27 +233,25 @@ function MessageBubble({ message }: { message: UIMessage }) {
     .map((p) => (p.type === "text" ? p.text : ""))
     .join("");
 
-  return (
-    <div className={`animate-fade-in-up flex gap-3 ${isUser ? "flex-row-reverse" : ""}`}>
-      <div
-        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-          isUser ? "bg-secondary text-secondary-foreground" : "bg-primary/10 text-primary"
-        }`}
-      >
-        {isUser ? <UserIcon className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
-      </div>
-      <div
-        className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm shadow-sm ${
-          isUser
-            ? "rounded-tr-sm bg-primary text-primary-foreground"
-            : "rounded-tl-sm border border-border bg-card"
-        }`}
-      >
-        {isUser ? (
+  if (isUser) {
+    return (
+      <div className="animate-fade-in-up flex flex-row-reverse gap-3">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+          <UserIcon className="h-4 w-4" />
+        </div>
+        <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-primary px-4 py-2.5 text-sm text-primary-foreground shadow-sm">
           <p className="whitespace-pre-wrap">{text}</p>
-        ) : (
-          <MarkdownMessage text={text} />
-        )}
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="animate-fade-in-up flex gap-3">
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+        <Bot className="h-4 w-4" />
+      </div>
+      <div className="min-w-0 flex-1 pt-1 text-sm text-foreground">
+        <MarkdownMessage text={text} />
       </div>
     </div>
   );
