@@ -18,6 +18,17 @@ const chatSearchSchema = z.object({
 
 export const Route = createFileRoute("/_authenticated/_app/chat")({
   validateSearch: chatSearchSchema,
+  head: () => ({
+    meta: [
+      { title: "AI chat — StudyLink" },
+      { name: "description", content: "Chat with your StudyLink AI tutor about any source in your library — ask questions, get explanations, and generate practice problems." },
+      { property: "og:title", content: "AI chat — StudyLink" },
+      { property: "og:description", content: "Ask questions and get explanations grounded in your study sources." },
+      { property: "og:url", content: "/chat" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+    links: [{ rel: "canonical", href: "/chat" }],
+  }),
   component: ChatLayout,
 });
 
