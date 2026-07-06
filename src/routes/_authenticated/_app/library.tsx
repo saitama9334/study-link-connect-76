@@ -27,7 +27,17 @@ import { logActivity } from "@/lib/activity";
 import { Link as RouterLink } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authenticated/_app/library")({
-  head: () => ({ meta: [{ title: "My Library — StudyLink" }] }),
+  head: () => ({
+    meta: [
+      { title: "My Library — StudyLink" },
+      { name: "description", content: "Organize notes, PDFs, links, and shared resources in your StudyLink library so every study session starts prepared." },
+      { property: "og:title", content: "My Library — StudyLink" },
+      { property: "og:description", content: "Notes, PDFs, and shared resources for every subject you study." },
+      { property: "og:url", content: "/library" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+    links: [{ rel: "canonical", href: "/library" }],
+  }),
   component: LibraryPage,
 });
 

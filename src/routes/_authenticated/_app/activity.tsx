@@ -19,7 +19,17 @@ type Event = {
 type Profile = { id: string; display_name: string | null };
 
 export const Route = createFileRoute("/_authenticated/_app/activity")({
-  head: () => ({ meta: [{ title: "Activity — StudyLink" }] }),
+  head: () => ({
+    meta: [
+      { title: "Activity feed — StudyLink" },
+      { name: "description", content: "See recent activity from your study partners: new sessions, shared resources, goal updates, and milestones." },
+      { property: "og:title", content: "Activity feed — StudyLink" },
+      { property: "og:description", content: "Recent activity from you and your study partners." },
+      { property: "og:url", content: "/activity" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+    links: [{ rel: "canonical", href: "/activity" }],
+  }),
   component: ActivityPage,
 });
 

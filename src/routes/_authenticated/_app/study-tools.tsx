@@ -37,7 +37,17 @@ import {
 import { AddSource } from "@/components/study/AddSource";
 
 export const Route = createFileRoute("/_authenticated/_app/study-tools")({
-  head: () => ({ meta: [{ title: "AI Study Tools — StudyLink" }] }),
+  head: () => ({
+    meta: [
+      { title: "AI Study Tools — StudyLink" },
+      { name: "description", content: "Turn PDFs, links, YouTube videos, images, and live lectures into AI-generated summaries, flashcards, and study guides on StudyLink." },
+      { property: "og:title", content: "AI Study Tools — StudyLink" },
+      { property: "og:description", content: "AI-powered summaries, flashcards, and study guides from any source." },
+      { property: "og:url", content: "/study-tools" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+    links: [{ rel: "canonical", href: "/study-tools" }],
+  }),
   component: StudyToolsPage,
 });
 
