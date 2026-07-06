@@ -8,7 +8,17 @@ import { toast } from "sonner";
 import { GraduationCap, Loader2 } from "lucide-react";
 
 export const Route = createFileRoute("/reset-password")({
-  head: () => ({ meta: [{ title: "Reset password — StudyLink" }] }),
+  head: () => ({
+    meta: [
+      { title: "Reset your password — StudyLink" },
+      { name: "description", content: "Choose a new password for your StudyLink account and get back to finding study partners and tracking your academic progress." },
+      { property: "og:title", content: "Reset your password — StudyLink" },
+      { property: "og:description", content: "Set a new password for your StudyLink account in seconds." },
+      { property: "og:url", content: "/reset-password" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+    links: [{ rel: "canonical", href: "/reset-password" }],
+  }),
   component: ResetPassword,
 });
 

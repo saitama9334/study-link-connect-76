@@ -11,7 +11,17 @@ import { SUBJECTS, LEARNING_GOALS, AVAILABILITY, SKILL_LEVELS } from "@/lib/cons
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/onboarding")({
-  head: () => ({ meta: [{ title: "Welcome — StudyLink" }] }),
+  head: () => ({
+    meta: [
+      { title: "Set up your StudyLink profile — Onboarding" },
+      { name: "description", content: "Tell StudyLink about your subjects, goals, availability, and skill level so we can match you with the right study partners." },
+      { property: "og:title", content: "Set up your StudyLink profile" },
+      { property: "og:description", content: "A quick onboarding to personalize your matches, resource library, and study goals." },
+      { property: "og:url", content: "/onboarding" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+    links: [{ rel: "canonical", href: "/onboarding" }],
+  }),
   component: Onboarding,
 });
 

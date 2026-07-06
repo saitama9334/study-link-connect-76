@@ -13,9 +13,14 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Sign in — StudyLink" },
-      { name: "description", content: "Sign in or create your StudyLink account." },
+      { title: "Sign in or create your account — StudyLink" },
+      { name: "description", content: "Sign in to StudyLink or create a free account to find compatible study partners, share resources, and track your academic progress together." },
+      { property: "og:title", content: "Sign in or create your account — StudyLink" },
+      { property: "og:description", content: "Access your StudyLink account or join to start matching with study partners who share your subjects, goals, and schedule." },
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: "/auth" },
     ],
+    links: [{ rel: "canonical", href: "/auth" }],
   }),
   component: AuthPage,
 });
@@ -106,11 +111,11 @@ function AuthPage() {
               </TabsList>
 
               <TabsContent value="login" className="mt-6 space-y-4">
-                <h1 className="text-2xl font-bold tracking-tight text-secondary">Welcome back</h1>
+                <h2 className="text-2xl font-bold tracking-tight text-secondary">Welcome back</h2>
                 <p className="text-sm text-muted-foreground">Pick up right where you left off.</p>
               </TabsContent>
               <TabsContent value="signup" className="mt-6 space-y-4">
-                <h1 className="text-2xl font-bold tracking-tight text-secondary">Create your account</h1>
+                <h2 className="text-2xl font-bold tracking-tight text-secondary">Create your account</h2>
                 <p className="text-sm text-muted-foreground">Find your study partner in minutes.</p>
               </TabsContent>
             </Tabs>
