@@ -475,15 +475,19 @@ function StatusPill({ status }: { status: IngestionStatus }) {
 
 type IngestionRun = {
   id: string;
+  item_id: string;
   status: IngestionStatus;
   extracted_text: string | null;
   char_count: number | null;
   error: string | null;
   started_at: string;
   finished_at: string | null;
+  item?: { title: string; type: SourceKind } | null;
 };
 
 const PAGE_SIZE = 4000;
+
+function escapeRegExp(s: string) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
 
 function SourcePreviewDialog({
   open, onOpenChange, item,
@@ -497,8 +501,22 @@ function SourcePreviewDialog({
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
   const [page, setPage] = useState(0);
 
-  // reset paging when item or run changes
-  useEffect(() => { setPage(0); }, [item?.id, selectedRunId]);
+  // Search state
+  const [query, setQuery] = useState("");
+  const [matchIdx, setMatchIdx] = useState(0);
+
+  // Reading view state (AI enhanced)
+  const enhance = useServerFn(enhanceTextForReading);
+  const [readingByItem, setReadingByItem] = useState<Record<string, string>>({});
+  const [enhancing, setEnhancing] = useState(false);
+
+  // Runs filters
+  const [runStatus, setRunStatus] = useState<"all" | IngestionStatus>("all");
+  const [runRange, setRunRange] = useState<"all" | "today" | "7d" | "30d">("all");
+  const [runType, setRunType] = useState<"all" | SourceKind>("all");
+  const [runSort, setRunSort] = useState<"newest" | "longest">("newest");
+
+  useEffect(() => { setPage(0); setQuery(""); setMatchIdx(0); }, [item?.id, selectedRunId]);
 
   useEffect(() => {
     if (!open || !item) return;
@@ -507,10 +525,9 @@ function SourcePreviewDialog({
     (async () => {
       const { data } = await supabase
         .from("library_ingestion_runs")
-        .select("id,status,extracted_text,char_count,error,started_at,finished_at")
-        .eq("item_id", item.id)
+        .select("id,item_id,status,extracted_text,char_count,error,started_at,finished_at,item:library_items(title,type)")
         .order("created_at", { ascending: false })
-        .limit(20);
+        .limit(200);
       setRuns((data ?? []) as unknown as IngestionRun[]);
       setLoadingRuns(false);
     })();
@@ -525,13 +542,114 @@ function SourcePreviewDialog({
   }, [selectedRunId, runs, item]);
 
   const total = activeText.length;
+
+  // All match indices across full text
+  const matches = useMemo(() => {
+    const q = query.trim();
+    if (!q || !total) return [] as number[];
+    const re = new RegExp(escapeRegExp(q), "gi");
+    const out: number[] = [];
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(activeText)) !== null) {
+      out.push(m.index);
+      if (out.length > 5000) break;
+      if (m.index === re.lastIndex) re.lastIndex++;
+    }
+    return out;
+  }, [query, activeText, total]);
+
+  useEffect(() => { setMatchIdx(0); }, [query, selectedRunId, item?.id]);
+
+  // When a match is picked, flip to its page
+  useEffect(() => {
+    if (!matches.length) return;
+    const pos = matches[Math.min(matchIdx, matches.length - 1)];
+    setPage(Math.floor(pos / PAGE_SIZE));
+  }, [matches, matchIdx]);
+
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const safePage = Math.min(page, totalPages - 1);
-  const chunk = total ? activeText.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE) : "";
+  const chunkStart = safePage * PAGE_SIZE;
+  const chunkEnd = Math.min(total, chunkStart + PAGE_SIZE);
+  const chunk = total ? activeText.slice(chunkStart, chunkEnd) : "";
+
+  const currentPos = matches.length ? matches[Math.min(matchIdx, matches.length - 1)] : -1;
+
+  // Build highlighted segments for current chunk
+  const highlighted = useMemo(() => {
+    if (!chunk) return null;
+    if (!query.trim()) return <>{chunk}</>;
+    const q = query.trim();
+    const re = new RegExp(escapeRegExp(q), "gi");
+    const parts: React.ReactNode[] = [];
+    let last = 0;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(chunk)) !== null) {
+      const absStart = chunkStart + m.index;
+      if (m.index > last) parts.push(chunk.slice(last, m.index));
+      const isCurrent = absStart === currentPos;
+      parts.push(
+        <mark
+          key={absStart}
+          id={isCurrent ? "current-match" : undefined}
+          className={isCurrent ? "rounded bg-primary px-0.5 text-primary-foreground" : "rounded bg-yellow-300/60 px-0.5 text-secondary"}
+        >
+          {m[0]}
+        </mark>,
+      );
+      last = m.index + m[0].length;
+      if (m.index === re.lastIndex) re.lastIndex++;
+    }
+    if (last < chunk.length) parts.push(chunk.slice(last));
+    return <>{parts}</>;
+  }, [chunk, query, currentPos, chunkStart]);
+
+  useEffect(() => {
+    if (currentPos < 0) return;
+    const el = document.getElementById("current-match");
+    el?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [currentPos, safePage]);
+
+  // Runs filtering
+  const filteredRuns = useMemo(() => {
+    const now = Date.now();
+    const cutoff = runRange === "today" ? now - 86_400_000
+      : runRange === "7d" ? now - 7 * 86_400_000
+      : runRange === "30d" ? now - 30 * 86_400_000
+      : 0;
+    const list = runs.filter((r) => {
+      if (runStatus !== "all" && r.status !== runStatus) return false;
+      if (runType !== "all" && r.item?.type !== runType) return false;
+      if (cutoff && new Date(r.started_at).getTime() < cutoff) return false;
+      return true;
+    });
+    list.sort((a, b) => {
+      if (runSort === "newest") return new Date(b.started_at).getTime() - new Date(a.started_at).getTime();
+      const durA = (a.finished_at ? new Date(a.finished_at).getTime() : Date.now()) - new Date(a.started_at).getTime();
+      const durB = (b.finished_at ? new Date(b.finished_at).getTime() : Date.now()) - new Date(b.started_at).getTime();
+      return durB - durA;
+    });
+    return list;
+  }, [runs, runStatus, runRange, runType, runSort]);
+
+  const reading = item ? readingByItem[item.id] : undefined;
+
+  async function generateReading() {
+    if (!item) return;
+    setEnhancing(true);
+    try {
+      const { markdown } = await enhance({ data: { itemId: item.id } });
+      setReadingByItem((s) => ({ ...s, [item.id]: markdown }));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't generate reading view");
+    } finally {
+      setEnhancing(false);
+    }
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-3xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Eye className="h-4 w-4 text-primary" /> Source preview
@@ -542,13 +660,47 @@ function SourcePreviewDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs defaultValue="text" className="mt-1">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="text">Extracted text</TabsTrigger>
+        <Tabs defaultValue="reading" className="mt-1">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="reading" className="gap-1"><Sparkles className="h-3.5 w-3.5" /> Reading</TabsTrigger>
+            <TabsTrigger value="text">Raw text</TabsTrigger>
             <TabsTrigger value="runs" className="gap-1">
               <History className="h-3.5 w-3.5" /> Runs {runs.length ? <Badge variant="secondary" className="ml-1">{runs.length}</Badge> : null}
             </TabsTrigger>
           </TabsList>
+
+          <TabsContent value="reading" className="mt-3">
+            {total === 0 ? (
+              <div className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
+                No text extracted yet.
+              </div>
+            ) : reading ? (
+              <>
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-xs text-muted-foreground">AI-enhanced for engaging reading</span>
+                  <Button size="sm" variant="ghost" disabled={enhancing} onClick={generateReading}>
+                    {enhancing ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="mr-1 h-3.5 w-3.5" />}
+                    Regenerate
+                  </Button>
+                </div>
+                <ScrollArea className="h-[55vh] rounded-md border bg-card p-4">
+                  <MarkdownMessage text={reading} />
+                </ScrollArea>
+              </>
+            ) : (
+              <div className="flex flex-col items-center gap-3 rounded-md border border-dashed p-8 text-center">
+                <Sparkles className="h-6 w-6 text-primary" />
+                <div>
+                  <div className="font-medium text-secondary">Turn this into an engaging read</div>
+                  <div className="text-xs text-muted-foreground">Reformats the raw text into a lively, well-structured article with headings, callouts and takeaways.</div>
+                </div>
+                <Button size="sm" onClick={generateReading} disabled={enhancing}>
+                  {enhancing ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Sparkles className="mr-1 h-3.5 w-3.5" />}
+                  Generate reading view
+                </Button>
+              </div>
+            )}
+          </TabsContent>
 
           <TabsContent value="text" className="mt-3">
             {total === 0 ? (
@@ -557,15 +709,39 @@ function SourcePreviewDialog({
               </div>
             ) : (
               <>
-                <ScrollArea className="h-[55vh] rounded-md border bg-muted/30 p-3">
+                <div className="mb-2 flex flex-wrap items-center gap-2">
+                  <Input
+                    placeholder="Search in text…"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    className="h-8 max-w-xs text-sm"
+                  />
+                  {query.trim() && (
+                    <>
+                      <span className="text-xs text-muted-foreground">
+                        {matches.length ? `${Math.min(matchIdx + 1, matches.length)} / ${matches.length}` : "No matches"}
+                      </span>
+                      <Button size="icon" variant="outline" className="h-7 w-7"
+                        disabled={!matches.length}
+                        onClick={() => setMatchIdx((i) => (i - 1 + matches.length) % matches.length)}>
+                        <ChevronLeft className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button size="icon" variant="outline" className="h-7 w-7"
+                        disabled={!matches.length}
+                        onClick={() => setMatchIdx((i) => (i + 1) % matches.length)}>
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </Button>
+                    </>
+                  )}
+                </div>
+                <ScrollArea className="h-[50vh] rounded-md border bg-muted/30 p-3">
                   <pre className="whitespace-pre-wrap break-words text-xs leading-relaxed text-secondary">
-                    {chunk}
+                    {highlighted}
                   </pre>
                 </ScrollArea>
                 <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
                   <span>
-                    Page {safePage + 1} / {totalPages} · showing {(safePage * PAGE_SIZE + 1).toLocaleString()}–
-                    {Math.min(total, safePage * PAGE_SIZE + PAGE_SIZE).toLocaleString()} of {total.toLocaleString()}
+                    Page {safePage + 1} / {totalPages} · {(chunkStart + 1).toLocaleString()}–{chunkEnd.toLocaleString()} of {total.toLocaleString()}
                   </span>
                   <div className="flex items-center gap-1">
                     <Button size="icon" variant="outline" className="h-7 w-7"
@@ -583,38 +759,94 @@ function SourcePreviewDialog({
           </TabsContent>
 
           <TabsContent value="runs" className="mt-3">
+            <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <Select value={runStatus} onValueChange={(v) => setRunStatus(v as typeof runStatus)}>
+                <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Status" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All statuses</SelectItem>
+                  <SelectItem value="queued">Queued</SelectItem>
+                  <SelectItem value="processing">Processing</SelectItem>
+                  <SelectItem value="completed">Completed</SelectItem>
+                  <SelectItem value="failed">Failed</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={runRange} onValueChange={(v) => setRunRange(v as typeof runRange)}>
+                <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Date" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Any time</SelectItem>
+                  <SelectItem value="today">Last 24h</SelectItem>
+                  <SelectItem value="7d">Last 7 days</SelectItem>
+                  <SelectItem value="30d">Last 30 days</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={runType} onValueChange={(v) => setRunType(v as typeof runType)}>
+                <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Source type" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All source types</SelectItem>
+                  <SelectItem value="pdf">PDF</SelectItem>
+                  <SelectItem value="website">Website</SelectItem>
+                  <SelectItem value="youtube">YouTube</SelectItem>
+                  <SelectItem value="image">Image</SelectItem>
+                  <SelectItem value="audio">Audio</SelectItem>
+                  <SelectItem value="video">Video</SelectItem>
+                  <SelectItem value="recording">Recording</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={runSort} onValueChange={(v) => setRunSort(v as typeof runSort)}>
+                <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Sort" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="newest">Newest first</SelectItem>
+                  <SelectItem value="longest">Longest processing</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
             {loadingRuns ? (
               <div className="flex items-center justify-center py-10 text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />
               </div>
-            ) : runs.length === 0 ? (
+            ) : filteredRuns.length === 0 ? (
               <div className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
-                No past runs yet. Retries will show up here.
+                No runs match these filters.
               </div>
             ) : (
-              <ScrollArea className="h-[55vh] pr-3">
+              <ScrollArea className="h-[50vh] pr-3">
                 <ul className="space-y-2">
-                  {runs.map((r) => {
+                  {filteredRuns.map((r) => {
                     const active = r.id === selectedRunId;
+                    const durationMs = (r.finished_at ? new Date(r.finished_at).getTime() : Date.now()) - new Date(r.started_at).getTime();
+                    const isCurrentItem = item && r.item_id === item.id;
                     return (
                       <li key={r.id}>
                         <button
-                          onClick={() => setSelectedRunId(active ? null : r.id)}
-                          className={`w-full rounded-lg border p-3 text-left transition-colors ${active ? "border-primary/50 bg-primary/5" : "bg-card hover:bg-accent/30"}`}
+                          onClick={() => isCurrentItem && setSelectedRunId(active ? null : r.id)}
+                          disabled={!isCurrentItem}
+                          className={`w-full rounded-lg border p-3 text-left transition-colors ${active ? "border-primary/50 bg-primary/5" : "bg-card hover:bg-accent/30"} ${!isCurrentItem ? "opacity-80 cursor-default" : ""}`}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <StatusPill status={r.status} />
-                            <span className="text-[11px] text-muted-foreground">
+                            <div className="flex min-w-0 items-center gap-2">
+                              <StatusPill status={r.status} />
+                              {r.item && (
+                                <span className="inline-flex items-center gap-1 truncate text-[11px] text-muted-foreground">
+                                  <SourceIcon kind={r.item.type} />
+                                  <span className="truncate">{r.item.title}</span>
+                                </span>
+                              )}
+                            </div>
+                            <span className="shrink-0 text-[11px] text-muted-foreground">
                               {new Date(r.started_at).toLocaleString()}
                             </span>
                           </div>
-                          <div className="mt-2 text-xs text-muted-foreground">
-                            {r.status === "failed"
-                              ? (r.error ?? "Failed")
-                              : `${(r.char_count ?? r.extracted_text?.length ?? 0).toLocaleString()} characters extracted`}
+                          <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
+                            <span>
+                              {r.status === "failed"
+                                ? (r.error ?? "Failed")
+                                : `${(r.char_count ?? r.extracted_text?.length ?? 0).toLocaleString()} characters extracted`}
+                            </span>
+                            <span>{Math.max(0, Math.round(durationMs / 100) / 10)}s</span>
                           </div>
                           {active && r.extracted_text && (
-                            <div className="mt-2 text-[11px] text-primary">Showing this run in Extracted text tab</div>
+                            <div className="mt-2 text-[11px] text-primary">Showing this run in Raw text tab</div>
                           )}
                         </button>
                       </li>
@@ -629,6 +861,7 @@ function SourcePreviewDialog({
     </Dialog>
   );
 }
+
 
 
 
