@@ -5,7 +5,17 @@ import { Compass, Library, MessageSquare, Sparkles, TrendingUp } from "lucide-re
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/_app/dashboard")({
-  head: () => ({ meta: [{ title: "Dashboard — StudyLink" }] }),
+  head: () => ({
+    meta: [
+      { title: "Dashboard — StudyLink" },
+      { name: "description", content: "Your StudyLink dashboard: recent partners, active goals, upcoming sessions, and shortcuts to your library and messages." },
+      { property: "og:title", content: "Dashboard — StudyLink" },
+      { property: "og:description", content: "Recent partners, goals, and sessions — all in one place." },
+      { property: "og:url", content: "/dashboard" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+    links: [{ rel: "canonical", href: "/dashboard" }],
+  }),
   component: Dashboard,
 });
 

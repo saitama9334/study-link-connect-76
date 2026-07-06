@@ -16,7 +16,17 @@ import { logActivity } from "@/lib/activity";
 import { Scheduler } from "@/components/progress/Scheduler";
 
 export const Route = createFileRoute("/_authenticated/_app/progress")({
-  head: () => ({ meta: [{ title: "Progress — StudyLink" }] }),
+  head: () => ({
+    meta: [
+      { title: "Progress & goals — StudyLink" },
+      { name: "description", content: "Track your study streak, weekly hours, active goals, and milestones on StudyLink to stay accountable to your learning plan." },
+      { property: "og:title", content: "Progress & goals — StudyLink" },
+      { property: "og:description", content: "Study streak, weekly hours, goals, and milestones in one view." },
+      { property: "og:url", content: "/progress" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+    links: [{ rel: "canonical", href: "/progress" }],
+  }),
   component: ProgressPage,
 });
 

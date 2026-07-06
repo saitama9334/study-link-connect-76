@@ -30,7 +30,17 @@ type Member = { conversation_id: string; user_id: string };
 type SearchParams = { folder?: string; user?: string };
 
 export const Route = createFileRoute("/_authenticated/_app/messages")({
-  head: () => ({ meta: [{ title: "Messages — StudyLink" }] }),
+  head: () => ({
+    meta: [
+      { title: "Messages — StudyLink" },
+      { name: "description", content: "Chat with your study partners on StudyLink, plan sessions, and share resources without leaving your workspace." },
+      { property: "og:title", content: "Messages — StudyLink" },
+      { property: "og:description", content: "Direct messages with your study partners." },
+      { property: "og:url", content: "/messages" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+    links: [{ rel: "canonical", href: "/messages" }],
+  }),
   validateSearch: (s: Record<string, unknown>): SearchParams => ({
     folder: typeof s.folder === "string" ? s.folder : undefined,
     user: typeof s.user === "string" ? s.user : undefined,

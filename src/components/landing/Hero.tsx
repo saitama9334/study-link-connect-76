@@ -54,7 +54,7 @@ export function Hero() {
               </Link>
             </Button>
             <Button asChild size="lg" variant="outline" className="press-scale h-12 px-6 text-base">
-              <a href="#features">Learn More</a>
+              <a href="#features">View StudyLink features</a>
             </Button>
           </div>
 

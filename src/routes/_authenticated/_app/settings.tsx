@@ -11,7 +11,17 @@ import { Loader2, LogOut } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authenticated/_app/settings")({
-  head: () => ({ meta: [{ title: "Settings — StudyLink" }] }),
+  head: () => ({
+    meta: [
+      { title: "Settings — StudyLink" },
+      { name: "description", content: "Configure your StudyLink matching preferences, sharing defaults, partner visibility, and account options." },
+      { property: "og:title", content: "Settings — StudyLink" },
+      { property: "og:description", content: "Matching, sharing, and account preferences for your StudyLink workspace." },
+      { property: "og:url", content: "/settings" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+    links: [{ rel: "canonical", href: "/settings" }],
+  }),
   component: SettingsPage,
 });
 

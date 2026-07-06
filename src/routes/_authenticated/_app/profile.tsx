@@ -11,7 +11,17 @@ import { Loader2 } from "lucide-react";
 import { AvatarUpload } from "@/components/app/AvatarUpload";
 
 export const Route = createFileRoute("/_authenticated/_app/profile")({
-  head: () => ({ meta: [{ title: "Profile — StudyLink" }] }),
+  head: () => ({
+    meta: [
+      { title: "Your profile — StudyLink" },
+      { name: "description", content: "Edit your StudyLink profile: subjects, learning goals, skill level, availability, and the bio partners see when matching." },
+      { property: "og:title", content: "Your profile — StudyLink" },
+      { property: "og:description", content: "Manage the profile study partners see when matching with you." },
+      { property: "og:url", content: "/profile" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+    links: [{ rel: "canonical", href: "/profile" }],
+  }),
   component: ProfilePage,
 });
 
