@@ -1,0 +1,10 @@
+# StudyLink
+
+> StudyLink connects students with compatible study partners through smart matching, a shared resource library, messaging, and progress tracking.
+
+StudyLink helps serious learners find accountability partners who match on subjects, skill level, availability, and learning goals. Members share study resources, chat, track streaks and hours, and use AI study tools to turn PDFs, links, YouTube videos, and lecture recordings into summaries and flashcards.
+
+## Pages
+
+- [Home](/): What StudyLink is and how matching, the shared library, and AI study tools work.
+- [StudyLink vs StudyBuddy alternatives](/alternatives/study-buddy): How StudyLink's matching-first approach compares to generic study-partner directories.

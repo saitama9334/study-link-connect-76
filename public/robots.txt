@@ -1,0 +1,16 @@
+User-agent: *
+Allow: /
+Disallow: /auth
+Disallow: /reset-password
+Disallow: /onboarding
+Disallow: /dashboard
+Disallow: /discover
+Disallow: /messages
+Disallow: /library
+Disallow: /progress
+Disallow: /profile
+Disallow: /settings
+Disallow: /activity
+Disallow: /study-tools
+Disallow: /chat
+Disallow: /api/
