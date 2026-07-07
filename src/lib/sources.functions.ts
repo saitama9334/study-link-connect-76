@@ -102,39 +102,136 @@ export const ingestWebsite = createServerFn({ method: "POST" })
 
 // ---------- YouTube ingestion ----------
 function extractYouTubeId(url: string): string | null {
-  const m =
-    url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/)([\w-]{11})/) ||
-    url.match(/[?&]v=([\w-]{11})/);
-  return m?.[1] ?? null;
+  const cleaned = url.trim();
+  // Handle bare 11-char IDs
+  if (/^[\w-]{11}$/.test(cleaned)) return cleaned;
+  const patterns = [
+    /(?:youtube\.com|youtube-nocookie\.com|m\.youtube\.com)\/(?:watch\?[^#]*?[?&]?v=|embed\/|shorts\/|live\/|v\/)([\w-]{11})/,
+    /youtu\.be\/([\w-]{11})/,
+    /[?&]v=([\w-]{11})/,
+  ];
+  for (const re of patterns) {
+    const m = cleaned.match(re);
+    if (m?.[1]) return m[1];
+  }
+  return null;
+}
+
+// Extract a balanced JSON object from `html` starting right after `marker`.
+function extractBalancedJSON(html: string, marker: string): any | null {
+  const idx = html.indexOf(marker);
+  if (idx < 0) return null;
+  const start = html.indexOf("{", idx);
+  if (start < 0) return null;
+  let depth = 0;
+  let inStr = false;
+  let esc = false;
+  for (let j = start; j < html.length; j++) {
+    const c = html[j];
+    if (esc) { esc = false; continue; }
+    if (c === "\\") { esc = true; continue; }
+    if (c === '"') { inStr = !inStr; continue; }
+    if (inStr) continue;
+    if (c === "{") depth++;
+    else if (c === "}") {
+      depth--;
+      if (depth === 0) {
+        try { return JSON.parse(html.slice(start, j + 1)); } catch { return null; }
+      }
+    }
+  }
+  return null;
+}
+
+function decodeXmlEntities(s: string): string {
+  return s
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(parseInt(n, 10)))
+    .replace(/\n/g, " ");
+}
+
+async function fetchTranscriptFromBaseUrl(baseUrl: string): Promise<string> {
+  const url = baseUrl.replace(/\\u0026/g, "&");
+  // Try native XML first, then json3 fallback
+  const xmlRes = await fetch(url);
+  if (xmlRes.ok) {
+    const xml = await xmlRes.text();
+    if (xml.includes("<text")) {
+      const parts = Array.from(xml.matchAll(/<text[^>]*>([\s\S]*?)<\/text>/g)).map((mm) => decodeXmlEntities(mm[1]));
+      const t = parts.join(" ").replace(/\s+/g, " ").trim();
+      if (t) return t;
+    }
+  }
+  const jsonUrl = url + (url.includes("?") ? "&" : "?") + "fmt=json3";
+  const jRes = await fetch(jsonUrl);
+  if (jRes.ok) {
+    const j = await jRes.json().catch(() => null) as any;
+    const events = j?.events as Array<{ segs?: Array<{ utf8?: string }> }> | undefined;
+    if (events?.length) {
+      const t = events
+        .flatMap((e) => (e.segs ?? []).map((s) => s.utf8 ?? ""))
+        .join("")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (t) return t;
+    }
+  }
+  return "";
 }
 
 async function fetchYoutubeTranscript(videoId: string): Promise<{ transcript: string; title: string }> {
-  const watchUrl = `https://www.youtube.com/watch?v=${videoId}&hl=en`;
-  const html = await (await fetch(watchUrl, {
-    headers: { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36" },
-  })).text();
-  const titleMatch = html.match(/<title>([^<]+)<\/title>/);
-  const title = titleMatch ? titleMatch[1].replace(/ - YouTube$/, "").trim() : `YouTube video ${videoId}`;
-  const m = html.match(/"captionTracks":(\[[^\]]+\])/);
-  if (!m) throw new Error("No captions available for this video.");
-  const tracks = JSON.parse(m[1]) as Array<{ baseUrl: string; languageCode: string; kind?: string }>;
-  if (!tracks.length) throw new Error("No captions available for this video.");
+  const watchUrl = `https://www.youtube.com/watch?v=${videoId}&hl=en&bpctr=9999999999&has_verified=1`;
+  const res = await fetch(watchUrl, {
+    headers: {
+      "user-agent":
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+      "accept-language": "en-US,en;q=0.9",
+    },
+  });
+  if (!res.ok) throw new Error(`YouTube fetch failed (${res.status}). The video may be private, age-restricted, or region-blocked.`);
+  const html = await res.text();
+
+  const player = extractBalancedJSON(html, "ytInitialPlayerResponse");
+  const title: string =
+    player?.videoDetails?.title ??
+    (html.match(/<title>([^<]+)<\/title>/)?.[1]?.replace(/ - YouTube$/, "").trim() ?? `YouTube video ${videoId}`);
+
+  // Detect unplayable content upfront
+  const playability = player?.playabilityStatus?.status;
+  if (playability && playability !== "OK") {
+    const reason = player?.playabilityStatus?.reason || "Video is not playable.";
+    throw new Error(`Can't access this video: ${reason}`);
+  }
+
+  const tracks: Array<{ baseUrl: string; languageCode: string; kind?: string; name?: { simpleText?: string } }> =
+    player?.captions?.playerCaptionsTracklistRenderer?.captionTracks ?? [];
+
+  if (!tracks.length) {
+    throw new Error("This video has no captions/transcript available. Try a video that shows the CC button.");
+  }
+
+  // Prefer manual English, then any English (auto), then first available
   const preferred =
     tracks.find((t) => t.languageCode === "en" && !t.kind) ||
-    tracks.find((t) => t.languageCode === "en") ||
+    tracks.find((t) => t.languageCode?.startsWith("en")) ||
     tracks[0];
-  const xml = await (await fetch(preferred.baseUrl.replace(/\\u0026/g, "&"))).text();
-  const parts = Array.from(xml.matchAll(/<text[^>]*>([\s\S]*?)<\/text>/g)).map((mm) =>
-    mm[1]
-      .replace(/&amp;/g, "&")
-      .replace(/&lt;/g, "<")
-      .replace(/&gt;/g, ">")
-      .replace(/&quot;/g, '"')
-      .replace(/&#39;/g, "'")
-      .replace(/\n/g, " "),
-  );
-  const transcript = parts.join(" ").replace(/\s+/g, " ").trim();
-  if (!transcript) throw new Error("Transcript was empty.");
+
+  let transcript = await fetchTranscriptFromBaseUrl(preferred.baseUrl);
+
+  // If preferred failed, try every remaining track
+  if (!transcript) {
+    for (const t of tracks) {
+      if (t === preferred) continue;
+      transcript = await fetchTranscriptFromBaseUrl(t.baseUrl);
+      if (transcript) break;
+    }
+  }
+
+  if (!transcript) throw new Error("Transcript was empty — captions may be disabled on this video.");
   return { transcript, title };
 }
 
