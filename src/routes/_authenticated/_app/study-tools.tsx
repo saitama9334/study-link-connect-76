@@ -54,6 +54,15 @@ export const Route = createFileRoute("/_authenticated/_app/study-tools")({
 type Mode = "study_guide" | "quiz" | "flashcards" | "notes" | "summary";
 type SourceKind = "pdf" | "link" | "website" | "youtube" | "image" | "audio" | "video" | "recording";
 type IngestionStatus = "queued" | "processing" | "completed" | "failed";
+type ReadingStyle = "default" | "fun_story" | "study_notes" | "exam_prep" | "eli5";
+
+const READING_STYLES: { value: ReadingStyle; label: string; hint: string }[] = [
+  { value: "default",     label: "Engaging article", hint: "Balanced, easy to read" },
+  { value: "fun_story",   label: "Fun story",        hint: "Narrative & analogies" },
+  { value: "study_notes", label: "Study notes",      hint: "Tight bullet points" },
+  { value: "exam_prep",   label: "Exam prep",        hint: "Q&A, mnemonics, recap" },
+  { value: "eli5",        label: "Explain simply",   hint: "Plain language, ELI5" },
+];
 type Item = {
   id: string;
   title: string;
