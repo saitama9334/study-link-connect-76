@@ -20,9 +20,13 @@ export function AddSource({ onCreated }: Props) {
   const [busy, setBusy] = useState(false);
   const [url, setUrl] = useState("");
   const [yt, setYt] = useState("");
+  const [dropActive, setDropActive] = useState(false);
+  const [tab, setTab] = useState<string>("website");
   const fileRef = useRef<HTMLInputElement>(null);
   const ingestSite = useServerFn(ingestWebsite);
   const ingestYt = useServerFn(ingestYoutube);
+  const createItem = useServerFn(createMediaItem);
+  const processItem = useServerFn(processMediaItem);
   const createItem = useServerFn(createMediaItem);
   const processItem = useServerFn(processMediaItem);
 
