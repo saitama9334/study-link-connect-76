@@ -120,6 +120,15 @@ export function AddSource({ onCreated }: Props) {
     } finally { setBusy(false); }
   }
 
+  function handleDrop(e: React.DragEvent) {
+    e.preventDefault();
+    setDropActive(false);
+    const file = e.dataTransfer?.files?.[0];
+    if (!file) return;
+    setTab("upload");
+    uploadMedia(file);
+  }
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -127,14 +136,31 @@ export function AddSource({ onCreated }: Props) {
           <Plus className="h-4 w-4" /> Add source
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-lg">
+      <DialogContent
+        className="max-w-lg"
+        onDragOver={(e) => { e.preventDefault(); if (!dropActive) setDropActive(true); }}
+        onDragLeave={(e) => {
+          // Only clear when leaving the dialog itself
+          if (e.currentTarget === e.target) setDropActive(false);
+        }}
+        onDrop={handleDrop}
+      >
         <DialogHeader>
           <DialogTitle>Add a study source</DialogTitle>
           <DialogDescription>
-            Paste a link, upload media, or record a lecture — we'll extract the text so you can study or chat with it.
+            Paste a link, upload media, or record a lecture — or just drag and drop a file anywhere here.
           </DialogDescription>
         </DialogHeader>
-        <Tabs defaultValue="website" className="mt-2">
+
+        {dropActive && (
+          <div className="pointer-events-none absolute inset-0 z-10 m-2 flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-primary bg-primary/10 backdrop-blur-sm">
+            <UploadCloud className="h-8 w-8 text-primary" />
+            <p className="mt-2 text-sm font-medium text-primary">Drop to upload</p>
+            <p className="text-xs text-muted-foreground">Images, audio or video</p>
+          </div>
+        )}
+
+        <Tabs value={tab} onValueChange={setTab} className="mt-2">
           <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="website" className="gap-1"><LinkIcon className="h-3.5 w-3.5" />Web</TabsTrigger>
             <TabsTrigger value="youtube" className="gap-1"><Youtube className="h-3.5 w-3.5" />YouTube</TabsTrigger>
@@ -155,8 +181,14 @@ export function AddSource({ onCreated }: Props) {
 
           <TabsContent value="youtube" className="space-y-3 pt-4">
             <Label>YouTube URL</Label>
-            <Input placeholder="https://www.youtube.com/watch?v=..." value={yt} onChange={(e) => setYt(e.target.value)} />
-            <p className="text-xs text-muted-foreground">We'll grab the transcript (captions must be available).</p>
+            <Input
+              placeholder="youtube.com/watch, youtu.be, /shorts, /live, /embed…"
+              value={yt}
+              onChange={(e) => setYt(e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">
+              Accepts watch, share, shorts, live and embed URLs. The video must have captions or auto-captions enabled.
+            </p>
             <DialogFooter>
               <Button onClick={submitYoutube} disabled={busy || !yt.trim()}>
                 {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null} Fetch transcript
@@ -171,6 +203,16 @@ export function AddSource({ onCreated }: Props) {
               accept="image/*,audio/*,video/*"
               onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadMedia(f); }}
             />
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              disabled={busy}
+              className="flex w-full flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border p-6 text-center transition-colors hover:border-primary hover:bg-primary/5 disabled:opacity-60"
+            >
+              <UploadCloud className="h-8 w-8 text-muted-foreground" />
+              <div className="text-sm font-medium text-secondary">Drag &amp; drop a file here</div>
+              <div className="text-xs text-muted-foreground">or click to browse — images, audio, video</div>
+            </button>
             <div className="flex gap-2">
               <Button variant="outline" className="flex-1 gap-2" onClick={() => fileRef.current?.click()} disabled={busy}>
                 <ImageIcon className="h-4 w-4" /> Image
@@ -202,3 +244,4 @@ export function AddSource({ onCreated }: Props) {
     </Dialog>
   );
 }
+
