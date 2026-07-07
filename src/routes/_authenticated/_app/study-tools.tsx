@@ -54,6 +54,15 @@ export const Route = createFileRoute("/_authenticated/_app/study-tools")({
 type Mode = "study_guide" | "quiz" | "flashcards" | "notes" | "summary";
 type SourceKind = "pdf" | "link" | "website" | "youtube" | "image" | "audio" | "video" | "recording";
 type IngestionStatus = "queued" | "processing" | "completed" | "failed";
+type ReadingStyle = "default" | "fun_story" | "study_notes" | "exam_prep" | "eli5";
+
+const READING_STYLES: { value: ReadingStyle; label: string; hint: string }[] = [
+  { value: "default",     label: "Engaging article", hint: "Balanced, easy to read" },
+  { value: "fun_story",   label: "Fun story",        hint: "Narrative & analogies" },
+  { value: "study_notes", label: "Study notes",      hint: "Tight bullet points" },
+  { value: "exam_prep",   label: "Exam prep",        hint: "Q&A, mnemonics, recap" },
+  { value: "eli5",        label: "Explain simply",   hint: "Plain language, ELI5" },
+];
 type Item = {
   id: string;
   title: string;
@@ -521,6 +530,11 @@ function SourcePreviewDialog({
   const enhance = useServerFn(enhanceTextForReading);
   const [readingByItem, setReadingByItem] = useState<Record<string, string>>({});
   const [enhancing, setEnhancing] = useState(false);
+  const [readingStyle, setReadingStyle] = useState<ReadingStyle>("default");
+  const [readingQuery, setReadingQuery] = useState("");
+  const [readingMatchIdx, setReadingMatchIdx] = useState(0);
+  const [readingMatchCount, setReadingMatchCount] = useState(0);
+  const readingRef = useRef<HTMLDivElement>(null);
 
   // Runs filters
   const [runStatus, setRunStatus] = useState<"all" | IngestionStatus>("all");
@@ -528,7 +542,7 @@ function SourcePreviewDialog({
   const [runType, setRunType] = useState<"all" | SourceKind>("all");
   const [runSort, setRunSort] = useState<"newest" | "longest">("newest");
 
-  useEffect(() => { setPage(0); setQuery(""); setMatchIdx(0); }, [item?.id, selectedRunId]);
+  useEffect(() => { setPage(0); setQuery(""); setMatchIdx(0); setReadingQuery(""); setReadingMatchIdx(0); }, [item?.id, selectedRunId]);
 
   useEffect(() => {
     if (!open || !item) return;
@@ -646,18 +660,81 @@ function SourcePreviewDialog({
 
   const reading = item ? readingByItem[item.id] : undefined;
 
-  async function generateReading() {
+  async function generateReading(style: ReadingStyle = readingStyle) {
     if (!item) return;
     setEnhancing(true);
     try {
-      const { markdown } = await enhance({ data: { itemId: item.id } });
+      const { markdown } = await enhance({ data: { itemId: item.id, style } });
       setReadingByItem((s) => ({ ...s, [item.id]: markdown }));
+      setReadingStyle(style);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Couldn't generate reading view");
     } finally {
       setEnhancing(false);
     }
   }
+
+  // Highlight matches inside the rendered reading markdown
+  useEffect(() => {
+    const root = readingRef.current;
+    if (!root) return;
+    // Unwrap prior marks
+    root.querySelectorAll("mark[data-search='1']").forEach((m) => {
+      const parent = m.parentNode;
+      if (!parent) return;
+      while (m.firstChild) parent.insertBefore(m.firstChild, m);
+      parent.removeChild(m);
+    });
+    const q = readingQuery.trim();
+    if (!q) { setReadingMatchCount(0); return; }
+    const re = new RegExp(escapeRegExp(q), "gi");
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const nodes: Text[] = [];
+    let cur: Node | null;
+    while ((cur = walker.nextNode())) {
+      const t = cur as Text;
+      if (t.nodeValue && t.parentElement?.tagName !== "SCRIPT") nodes.push(t);
+    }
+    let counter = 0;
+    for (const node of nodes) {
+      const text = node.nodeValue ?? "";
+      re.lastIndex = 0;
+      if (!re.test(text)) continue;
+      re.lastIndex = 0;
+      const frag = document.createDocumentFragment();
+      let last = 0;
+      let m2: RegExpExecArray | null;
+      while ((m2 = re.exec(text)) !== null) {
+        if (m2.index > last) frag.appendChild(document.createTextNode(text.slice(last, m2.index)));
+        const mark = document.createElement("mark");
+        mark.dataset.search = "1";
+        mark.dataset.idx = String(counter);
+        mark.className = "rounded bg-yellow-300/60 px-0.5 text-secondary";
+        mark.textContent = m2[0];
+        frag.appendChild(mark);
+        last = m2.index + m2[0].length;
+        counter++;
+        if (m2.index === re.lastIndex) re.lastIndex++;
+      }
+      if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+      node.parentNode?.replaceChild(frag, node);
+    }
+    setReadingMatchCount(counter);
+  }, [readingQuery, reading]);
+
+  // Style current match & scroll to it
+  useEffect(() => {
+    const root = readingRef.current;
+    if (!root) return;
+    root.querySelectorAll("mark[data-search='1']").forEach((m) => {
+      const el = m as HTMLElement;
+      const isCurrent = Number(el.dataset.idx) === readingMatchIdx;
+      el.className = isCurrent
+        ? "rounded bg-primary px-0.5 text-primary-foreground"
+        : "rounded bg-yellow-300/60 px-0.5 text-secondary";
+      if (isCurrent) el.scrollIntoView({ block: "center", behavior: "smooth" });
+    });
+  }, [readingMatchIdx, readingMatchCount, reading]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -688,15 +765,62 @@ function SourcePreviewDialog({
               </div>
             ) : reading ? (
               <>
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="text-xs text-muted-foreground">AI-enhanced for engaging reading</span>
-                  <Button size="sm" variant="ghost" disabled={enhancing} onClick={generateReading}>
-                    {enhancing ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="mr-1 h-3.5 w-3.5" />}
-                    Regenerate
-                  </Button>
+                <div className="mb-2 flex flex-wrap items-center gap-2">
+                  <Select
+                    value={readingStyle}
+                    onValueChange={(v) => generateReading(v as ReadingStyle)}
+                    disabled={enhancing}
+                  >
+                    <SelectTrigger className="h-8 w-[180px] text-xs">
+                      <SelectValue placeholder="Reading style" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {READING_STYLES.map((s) => (
+                        <SelectItem key={s.value} value={s.value}>
+                          <div className="flex flex-col">
+                            <span>{s.label}</span>
+                            <span className="text-[10px] text-muted-foreground">{s.hint}</span>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+
+                  <Input
+                    placeholder="Search reading…"
+                    value={readingQuery}
+                    onChange={(e) => { setReadingQuery(e.target.value); setReadingMatchIdx(0); }}
+                    className="h-8 max-w-[200px] text-sm"
+                  />
+                  {readingQuery.trim() && (
+                    <>
+                      <span className="text-xs text-muted-foreground">
+                        {readingMatchCount ? `${Math.min(readingMatchIdx + 1, readingMatchCount)} / ${readingMatchCount}` : "No matches"}
+                      </span>
+                      <Button size="icon" variant="outline" className="h-7 w-7"
+                        disabled={!readingMatchCount}
+                        onClick={() => setReadingMatchIdx((i) => (i - 1 + readingMatchCount) % readingMatchCount)}>
+                        <ChevronLeft className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button size="icon" variant="outline" className="h-7 w-7"
+                        disabled={!readingMatchCount}
+                        onClick={() => setReadingMatchIdx((i) => (i + 1) % readingMatchCount)}>
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </Button>
+                    </>
+                  )}
+
+                  <div className="ml-auto">
+                    <Button size="sm" variant="ghost" disabled={enhancing} onClick={() => generateReading()}>
+                      {enhancing ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="mr-1 h-3.5 w-3.5" />}
+                      Regenerate
+                    </Button>
+                  </div>
                 </div>
                 <ScrollArea className="h-[55vh] rounded-md border bg-card p-4">
-                  <MarkdownMessage text={reading} />
+                  <div ref={readingRef}>
+                    <MarkdownMessage text={reading} />
+                  </div>
                 </ScrollArea>
               </>
             ) : (
@@ -704,15 +828,28 @@ function SourcePreviewDialog({
                 <Sparkles className="h-6 w-6 text-primary" />
                 <div>
                   <div className="font-medium text-secondary">Turn this into an engaging read</div>
-                  <div className="text-xs text-muted-foreground">Reformats the raw text into a lively, well-structured article with headings, callouts and takeaways.</div>
+                  <div className="text-xs text-muted-foreground">Pick a style — a lively article, fun story, tight study notes, exam prep or ELI5.</div>
                 </div>
-                <Button size="sm" onClick={generateReading} disabled={enhancing}>
-                  {enhancing ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Sparkles className="mr-1 h-3.5 w-3.5" />}
-                  Generate reading view
-                </Button>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <Select value={readingStyle} onValueChange={(v) => setReadingStyle(v as ReadingStyle)}>
+                    <SelectTrigger className="h-8 w-[180px] text-xs">
+                      <SelectValue placeholder="Reading style" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {READING_STYLES.map((s) => (
+                        <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button size="sm" onClick={() => generateReading()} disabled={enhancing}>
+                    {enhancing ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Sparkles className="mr-1 h-3.5 w-3.5" />}
+                    Generate reading view
+                  </Button>
+                </div>
               </div>
             )}
           </TabsContent>
+
 
           <TabsContent value="text" className="mt-3">
             {total === 0 ? (
