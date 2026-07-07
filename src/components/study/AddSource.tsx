@@ -27,8 +27,6 @@ export function AddSource({ onCreated }: Props) {
   const ingestYt = useServerFn(ingestYoutube);
   const createItem = useServerFn(createMediaItem);
   const processItem = useServerFn(processMediaItem);
-  const createItem = useServerFn(createMediaItem);
-  const processItem = useServerFn(processMediaItem);
 
   async function submitWebsite() {
     if (!url.trim()) return;
