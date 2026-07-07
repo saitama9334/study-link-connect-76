@@ -7,7 +7,7 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Loader2, Link as LinkIcon, Youtube, Image as ImageIcon, Music, Video, Mic } from "lucide-react";
+import { Plus, Loader2, Link as LinkIcon, Youtube, Image as ImageIcon, Music, Video, Mic, UploadCloud } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { ingestWebsite, ingestYoutube, createMediaItem, processMediaItem } from "@/lib/sources.functions";
