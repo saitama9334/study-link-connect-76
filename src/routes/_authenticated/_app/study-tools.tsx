@@ -521,6 +521,11 @@ function SourcePreviewDialog({
   const enhance = useServerFn(enhanceTextForReading);
   const [readingByItem, setReadingByItem] = useState<Record<string, string>>({});
   const [enhancing, setEnhancing] = useState(false);
+  const [readingStyle, setReadingStyle] = useState<ReadingStyle>("default");
+  const [readingQuery, setReadingQuery] = useState("");
+  const [readingMatchIdx, setReadingMatchIdx] = useState(0);
+  const [readingMatchCount, setReadingMatchCount] = useState(0);
+  const readingRef = useRef<HTMLDivElement>(null);
 
   // Runs filters
   const [runStatus, setRunStatus] = useState<"all" | IngestionStatus>("all");
@@ -528,7 +533,7 @@ function SourcePreviewDialog({
   const [runType, setRunType] = useState<"all" | SourceKind>("all");
   const [runSort, setRunSort] = useState<"newest" | "longest">("newest");
 
-  useEffect(() => { setPage(0); setQuery(""); setMatchIdx(0); }, [item?.id, selectedRunId]);
+  useEffect(() => { setPage(0); setQuery(""); setMatchIdx(0); setReadingQuery(""); setReadingMatchIdx(0); }, [item?.id, selectedRunId]);
 
   useEffect(() => {
     if (!open || !item) return;
