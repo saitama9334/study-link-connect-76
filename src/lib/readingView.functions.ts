@@ -4,9 +4,49 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { createLovableAiGatewayProvider } from "@/lib/ai-gateway.server";
 import { generateText } from "ai";
 
+const STYLES = ["default", "fun_story", "study_notes", "exam_prep", "eli5"] as const;
+type ReadingStyle = (typeof STYLES)[number];
+
 const inputSchema = z.object({
   itemId: z.string().uuid(),
+  style: z.enum(STYLES).optional().default("default"),
 });
+
+function styleInstructions(style: ReadingStyle): string {
+  switch (style) {
+    case "fun_story":
+      return [
+        "Rewrite as a FUN, engaging story or narrative journey.",
+        "Use vivid analogies, characters, and playful language while keeping ALL facts accurate.",
+        "Structure with a catchy H1 title, chapter-like H2 sections, and a punchy '🎯 Key takeaways' list at the end.",
+      ].join(" ");
+    case "study_notes":
+      return [
+        "Format as CONCISE, well-structured study notes.",
+        "Heavy use of H2/H3 headings, tight bullet lists, bold key terms, and numbered steps.",
+        "Include a compact 'Key takeaways' section at the end.",
+      ].join(" ");
+    case "exam_prep":
+      return [
+        "Format as focused EXAM PREP material.",
+        "Include: 'Must-know facts', 'Common pitfalls', a short 'Practice questions' section (with answers hidden under bold 'Answer:' lines), and mnemonics where useful.",
+        "End with a 'Quick recap' bullet list.",
+      ].join(" ");
+    case "eli5":
+      return [
+        "Explain like I'm 5: use very simple language, short sentences, and everyday analogies.",
+        "Keep every fact from the source but strip jargon. Add friendly emojis in headings.",
+        "End with a tiny 'Remember this' bullet list.",
+      ].join(" ");
+    case "default":
+    default:
+      return [
+        "Transform into an engaging, easy-to-read markdown article.",
+        "Punchy H1 title, clear H2/H3 sections, short paragraphs, bullet lists and > callouts for key ideas.",
+        "End with a compact 'Key takeaways' list (3–6 items).",
+      ].join(" ");
+  }
+}
 
 export const enhanceTextForReading = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -27,7 +67,6 @@ export const enhanceTextForReading = createServerFn({ method: "POST" })
     const gateway = createLovableAiGatewayProvider(key);
     const model = gateway("google/gemini-2.5-flash");
 
-    // Cap input to keep it fast/cheap
     const source = raw.slice(0, 40_000);
 
     const { text } = await generateText({
@@ -36,15 +75,15 @@ export const enhanceTextForReading = createServerFn({ method: "POST" })
         {
           role: "system",
           content: [
-            "You transform raw extracted study material into an engaging, easy-to-read markdown article.",
+            "You reformat raw study material into engaging markdown.",
             "Rules:",
             "- Preserve every fact, definition, formula and example from the source. Do NOT invent content.",
-            "- Add a punchy title (H1), then organize with clear H2/H3 sections.",
-            "- Use short paragraphs, bullet lists, numbered steps, and > callouts for key ideas.",
             "- Bold important terms. Wrap formulas in inline code or block code.",
-            "- Sprinkle relevant emojis in headings sparingly (max 1 per heading) to make it inviting.",
-            "- End with a compact 'Key takeaways' bullet list (3–6 items).",
+            "- Sprinkle relevant emojis in headings sparingly (max 1 per heading).",
             "- Output pure GitHub-flavored markdown only. No preamble, no closing remarks.",
+            "",
+            "STYLE DIRECTIVE:",
+            styleInstructions(data.style),
           ].join("\n"),
         },
         {
@@ -54,5 +93,5 @@ export const enhanceTextForReading = createServerFn({ method: "POST" })
       ],
     });
 
-    return { markdown: text };
+    return { markdown: text, style: data.style };
   });
