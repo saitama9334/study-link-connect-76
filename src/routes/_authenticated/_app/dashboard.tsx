@@ -54,19 +54,19 @@ function Dashboard() {
       <div className="mt-8 grid gap-6 lg:grid-cols-3">
         <Link to="/discover" className="group rounded-2xl border border-border bg-card p-6 shadow-[var(--shadow-sm)] transition-all hover:-translate-y-1 hover:shadow-[var(--shadow-lg)]">
           <Compass className="h-6 w-6 text-primary" />
-          <h3 className="mt-4 text-lg font-semibold text-secondary">Find study partners</h3>
+          <h2 className="mt-4 text-lg font-semibold text-secondary">Find study partners</h2>
           <p className="mt-1 text-sm text-muted-foreground">Browse students matched to your goals and subjects.</p>
           <Button variant="link" className="mt-3 h-auto p-0 text-primary">Discover →</Button>
         </Link>
         <Link to="/library" className="group rounded-2xl border border-border bg-card p-6 shadow-[var(--shadow-sm)] transition-all hover:-translate-y-1 hover:shadow-[var(--shadow-lg)]">
           <Library className="h-6 w-6 text-primary" />
-          <h3 className="mt-4 text-lg font-semibold text-secondary">Organize resources</h3>
+          <h2 className="mt-4 text-lg font-semibold text-secondary">Organize resources</h2>
           <p className="mt-1 text-sm text-muted-foreground">Upload PDFs, notes, and save useful links.</p>
           <Button variant="link" className="mt-3 h-auto p-0 text-primary">Open library →</Button>
         </Link>
         <Link to="/messages" className="group rounded-2xl border border-border bg-card p-6 shadow-[var(--shadow-sm)] transition-all hover:-translate-y-1 hover:shadow-[var(--shadow-lg)]">
           <MessageSquare className="h-6 w-6 text-primary" />
-          <h3 className="mt-4 text-lg font-semibold text-secondary">Conversations</h3>
+          <h2 className="mt-4 text-lg font-semibold text-secondary">Conversations</h2>
           <p className="mt-1 text-sm text-muted-foreground">Stay in touch with your study partners.</p>
           <Button variant="link" className="mt-3 h-auto p-0 text-primary">Open messages →</Button>
         </Link>
