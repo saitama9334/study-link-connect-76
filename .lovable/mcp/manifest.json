@@ -1,0 +1,196 @@
+{
+  "version": 1,
+  "sdk_version": "0.26.1",
+  "path": "/mcp",
+  "auth": {
+    "type": "oauth",
+    "issuer": "https://cssgefkauxkcauzufazj.supabase.co/auth/v1",
+    "accepted_audiences": [
+      "authenticated"
+    ]
+  },
+  "mcp": {
+    "server": {
+      "name": "study-connect-hub",
+      "version": "0.1.0",
+      "title": "Study Connect Hub"
+    },
+    "tools": [
+      {
+        "name": "list_library_items",
+        "title": "List library items",
+        "description": "List the signed-in user's StudyLink library sources (PDFs, links, notes, recordings, videos) with optional text search and type filter.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "search": {
+              "description": "Match against the source title.",
+              "type": "string"
+            },
+            "type": {
+              "description": "Filter by source type, e.g. pdf, link, note, image, audio, video, youtube, website, recording.",
+              "type": "string"
+            },
+            "limit": {
+              "description": "Maximum number of items to return (default 25).",
+              "type": "number"
+            }
+          }
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "get_source_text",
+        "title": "Get source text",
+        "description": "Return the extracted text of one StudyLink library source so it can be summarized, quizzed, or discussed.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "The library item id, from list_library_items."
+            },
+            "offset": {
+              "description": "Character offset to start from (for long documents).",
+              "type": "number"
+            }
+          },
+          "required": [
+            "id"
+          ]
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_study_goals",
+        "title": "List study goals",
+        "description": "List the signed-in user's StudyLink study goals with their targets and status.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "status": {
+              "description": "Filter by goal status, e.g. active or completed.",
+              "type": "string"
+            }
+          }
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "create_study_goal",
+        "title": "Create study goal",
+        "description": "Create a new StudyLink study goal for the signed-in user.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "description": "Short name for the goal."
+            },
+            "subject": {
+              "description": "Subject the goal belongs to.",
+              "type": "string"
+            },
+            "target_minutes": {
+              "description": "Total minutes to study for this goal.",
+              "type": "number"
+            },
+            "target_date": {
+              "description": "Target completion date as YYYY-MM-DD.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "title"
+          ]
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "log_study_session",
+        "title": "Log study session",
+        "description": "Record a completed study session for the signed-in user in StudyLink.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "duration_minutes": {
+              "type": "number",
+              "description": "How long the session lasted, in minutes."
+            },
+            "subject": {
+              "description": "Subject studied.",
+              "type": "string"
+            },
+            "notes": {
+              "description": "Notes about what was covered.",
+              "type": "string"
+            },
+            "goal_id": {
+              "description": "Study goal id this session counts toward.",
+              "type": "string"
+            },
+            "started_at": {
+              "description": "ISO timestamp of when the session started.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "duration_minutes"
+          ]
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "get_progress_summary",
+        "title": "Get progress summary",
+        "description": "Summarize the signed-in user's recent StudyLink activity: total study minutes, session count, and per-subject breakdown.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "days": {
+              "description": "Look-back window in days (default 30).",
+              "type": "number"
+            }
+          }
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}
