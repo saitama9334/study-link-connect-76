@@ -28,6 +28,7 @@ import { Route as AuthenticatedAppDiscoverRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAppDashboardRouteImport } from './routes/_authenticated/_app/dashboard'
 import { Route as AuthenticatedAppChatRouteImport } from './routes/_authenticated/_app/chat'
 import { Route as AuthenticatedAppActivityRouteImport } from './routes/_authenticated/_app/activity'
+import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as AuthenticatedAppChatIndexRouteImport } from './routes/_authenticated/_app/chat.index'
 import { Route as AuthenticatedAppChatThreadIdRouteImport } from './routes/_authenticated/_app/chat.$threadId'
 
@@ -131,6 +132,11 @@ const AuthenticatedAppActivityRoute =
     path: '/activity',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
+  id: '/.lovable/oauth/consent',
+  path: '/.lovable/oauth/consent',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAppChatIndexRoute =
   AuthenticatedAppChatIndexRouteImport.update({
     id: '/',
@@ -152,6 +158,7 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/alternatives/study-buddy': typeof AlternativesStudyBuddyRoute
   '/api/chat': typeof ApiChatRoute
+  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/activity': typeof AuthenticatedAppActivityRoute
   '/chat': typeof AuthenticatedAppChatRouteWithChildren
   '/dashboard': typeof AuthenticatedAppDashboardRoute
@@ -173,6 +180,7 @@ export interface FileRoutesByTo {
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/alternatives/study-buddy': typeof AlternativesStudyBuddyRoute
   '/api/chat': typeof ApiChatRoute
+  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/activity': typeof AuthenticatedAppActivityRoute
   '/dashboard': typeof AuthenticatedAppDashboardRoute
   '/discover': typeof AuthenticatedAppDiscoverRoute
@@ -196,6 +204,7 @@ export interface FileRoutesById {
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/alternatives/study-buddy': typeof AlternativesStudyBuddyRoute
   '/api/chat': typeof ApiChatRoute
+  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/_authenticated/_app/activity': typeof AuthenticatedAppActivityRoute
   '/_authenticated/_app/chat': typeof AuthenticatedAppChatRouteWithChildren
   '/_authenticated/_app/dashboard': typeof AuthenticatedAppDashboardRoute
@@ -219,6 +228,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/alternatives/study-buddy'
     | '/api/chat'
+    | '/.lovable/oauth/consent'
     | '/activity'
     | '/chat'
     | '/dashboard'
@@ -240,6 +250,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/alternatives/study-buddy'
     | '/api/chat'
+    | '/.lovable/oauth/consent'
     | '/activity'
     | '/dashboard'
     | '/discover'
@@ -262,6 +273,7 @@ export interface FileRouteTypes {
     | '/_authenticated/onboarding'
     | '/alternatives/study-buddy'
     | '/api/chat'
+    | '/.lovable/oauth/consent'
     | '/_authenticated/_app/activity'
     | '/_authenticated/_app/chat'
     | '/_authenticated/_app/dashboard'
@@ -284,6 +296,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   AlternativesStudyBuddyRoute: typeof AlternativesStudyBuddyRoute
   ApiChatRoute: typeof ApiChatRoute
+  DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -421,6 +434,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppActivityRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/.lovable/oauth/consent': {
+      id: '/.lovable/oauth/consent'
+      path: '/.lovable/oauth/consent'
+      fullPath: '/.lovable/oauth/consent'
+      preLoaderRoute: typeof DotlovableOauthConsentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/_app/chat/': {
       id: '/_authenticated/_app/chat/'
       path: '/'
@@ -501,6 +521,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   AlternativesStudyBuddyRoute: AlternativesStudyBuddyRoute,
   ApiChatRoute: ApiChatRoute,
+  DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
