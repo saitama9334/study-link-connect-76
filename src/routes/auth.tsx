@@ -33,11 +33,20 @@ const passwordSchema = z.string().min(8, "At least 8 characters").max(72);
 
 function AuthPage() {
   const navigate = useNavigate();
+  const { next } = Route.useSearch();
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
+
+  function goAfterAuth(fallback: "/dashboard" | "/onboarding") {
+    if (next) {
+      window.location.href = next;
+      return;
+    }
+    navigate({ to: fallback });
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -53,18 +62,18 @@ function AuthPage() {
           email: e1.data,
           password: e2.data,
           options: {
-            emailRedirectTo: window.location.origin,
+            emailRedirectTo: window.location.origin + (next ?? ""),
             data: { full_name: name.trim() || undefined },
           },
         });
         if (error) throw error;
         toast.success("Account created — welcome!");
-        navigate({ to: "/onboarding" });
+        goAfterAuth("/onboarding");
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email: e1.data, password: e2.data });
         if (error) throw error;
         toast.success("Welcome back!");
-        navigate({ to: "/dashboard" });
+        goAfterAuth("/dashboard");
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Authentication failed");
@@ -76,10 +85,12 @@ function AuthPage() {
   async function handleOAuth(provider: "google" | "apple") {
     setLoading(true);
     try {
-      const result = await lovable.auth.signInWithOAuth(provider, { redirect_uri: window.location.origin + "/dashboard" });
+      const result = await lovable.auth.signInWithOAuth(provider, {
+        redirect_uri: window.location.origin + (next ?? "/dashboard"),
+      });
       if (result.error) { toast.error(result.error.message ?? "Sign in failed"); return; }
       if (result.redirected) return;
-      navigate({ to: "/dashboard" });
+      goAfterAuth("/dashboard");
     } finally {
       setLoading(false);
     }
