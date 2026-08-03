@@ -200,7 +200,7 @@ function Onboarding() {
             </Step>
           )}
           {step === 5 && (
-            <Step title="You're ready" subtitle="Review your profile, then jump in.">
+            <Step title="Review your profile" subtitle="Check your details, then jump in.">
               <div className="space-y-4 rounded-xl border border-border bg-background/60 p-5 text-sm">
                 <Review label="Name" value={displayName || "—"} />
                 {school && <Review label="School" value={school} />}

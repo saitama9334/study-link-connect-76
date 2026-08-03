@@ -7,11 +7,11 @@ import { ArrowRight, Check, X } from "lucide-react";
 export const Route = createFileRoute("/alternatives/study-buddy")({
   head: () => ({
     meta: [
-      { title: "StudyLink vs StudyBuddy: Best Study Partner Platforms in 2026" },
+      { title: "StudyLink vs StudyBuddy: Best Study Partner Apps" },
       {
         name: "description",
         content:
-          "Comparing StudyLink and StudyBuddy alternatives? See how smart matching, shared libraries, and progress tracking stack up against generic study-buddy directories.",
+          "Comparing StudyLink and StudyBuddy alternatives? See how smart matching, shared libraries, and progress tracking beat generic study-buddy directories.",
       },
       { property: "og:type", content: "article" },
       { property: "og:title", content: "StudyLink vs StudyBuddy: The Best Study Partner Platform" },
