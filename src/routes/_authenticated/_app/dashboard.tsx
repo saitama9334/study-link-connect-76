@@ -40,8 +40,8 @@ function Dashboard() {
   return (
     <div className="mx-auto max-w-6xl px-6 py-10">
       <div className="mb-8">
-        <p className="text-sm text-muted-foreground">Welcome back</p>
-        <h1 className="mt-1 text-3xl font-bold tracking-tight text-secondary">Hi, {name} 👋</h1>
+        <p className="text-sm text-muted-foreground">Welcome back, {name}</p>
+        <h1 className="mt-1 text-3xl font-bold tracking-tight text-secondary">Your Study Dashboard</h1>
         <p className="mt-2 text-muted-foreground">Ready to find your next study partner?</p>
       </div>
 
