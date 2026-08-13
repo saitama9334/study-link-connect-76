@@ -611,7 +611,7 @@ function ShareDialog({
     queryKey: ["share-people", query],
     enabled: open,
     queryFn: async () => {
-      let q = supabase.from("profiles").select("id,display_name,avatar_url").neq("id", userId ?? "").limit(20);
+      let q = supabase.from("profile_directory").select("id,display_name,avatar_url").neq("id", userId ?? "").limit(20);
       if (query.trim()) q = q.ilike("display_name", `%${query.trim()}%`);
       const { data, error } = await q;
       if (error) throw error;
