@@ -57,7 +57,7 @@ export function ItemNotes({
     enabled: authorIds.length > 0,
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("profiles")
+        .from("profile_directory")
         .select("id,display_name,avatar_url")
         .in("id", authorIds);
       if (error) throw error;

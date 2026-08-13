@@ -138,7 +138,7 @@ function MessagesPage() {
     enabled: peerIds.length > 0,
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("profiles")
+        .from("profile_directory")
         .select("id,display_name,avatar_url")
         .in("id", peerIds);
       if (error) throw error;
@@ -292,7 +292,7 @@ function ConversationView({
     enabled: senderIds.length > 0,
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("profiles")
+        .from("profile_directory")
         .select("id,display_name,avatar_url")
         .in("id", senderIds);
       if (error) throw error;
@@ -411,7 +411,7 @@ function NewDmDialog({ userId, onCreated }: { userId: string | null; onCreated: 
     queryKey: ["dm-people", q],
     enabled: open && !!userId,
     queryFn: async () => {
-      let qry = supabase.from("profiles").select("id,display_name,avatar_url").neq("id", userId!).limit(20);
+      let qry = supabase.from("profile_directory").select("id,display_name,avatar_url").neq("id", userId!).limit(20);
       if (q.trim()) qry = qry.ilike("display_name", `%${q.trim()}%`);
       const { data, error } = await qry;
       if (error) throw error;

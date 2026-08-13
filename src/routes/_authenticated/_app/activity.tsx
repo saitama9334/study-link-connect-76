@@ -76,7 +76,7 @@ function ActivityPage() {
     enabled: actorIds.length > 0,
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("profiles")
+        .from("profile_directory")
         .select("id,display_name")
         .in("id", actorIds);
       if (error) throw error;
