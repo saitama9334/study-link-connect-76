@@ -1134,19 +1134,47 @@ function labelFor(m: Mode) {
 }
 
 function RenderResult({ mode, content }: { mode: Mode; content: unknown }) {
-  const c = content as Record<string, unknown>;
+  const c = (content ?? {}) as Record<string, unknown>;
+  const toList = (v: unknown): string[] =>
+    Array.isArray(v) ? v.map((x) => (typeof x === "string" ? x : JSON.stringify(x))) : typeof v === "string" && v ? [v] : [];
+  if (typeof c.raw === "string") {
+    return <MarkdownMessage text={c.raw} />;
+  }
   if (mode === "study_guide") {
-    const sections = (c.sections as Array<{ heading: string; summary: string; key_points: string[] }>) ?? [];
+    const rawSections = Array.isArray(c.sections) ? c.sections : [];
+    const sections = rawSections.map((s) => {
+      const o = (s ?? {}) as Record<string, unknown>;
+      return {
+        heading: String(o.heading ?? o.title ?? "Section"),
+        summary: String(o.summary ?? o.content ?? o.overview ?? ""),
+        points: toList(o.key_points ?? o.keyPoints ?? o.points),
+      };
+    });
+    if (sections.length === 0) {
+      return <p className="text-sm text-muted-foreground">The study guide came back empty. Try regenerating it.</p>;
+    }
     return (
-      <div className="space-y-5">
+      <div className="space-y-4">
+        {typeof c.title === "string" && <h2 className="text-xl font-semibold tracking-tight text-secondary">{c.title}</h2>}
+        <nav className="rounded-lg border bg-muted/40 p-3 text-sm">
+          <div className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Contents</div>
+          <ol className="list-decimal space-y-0.5 pl-5">
+            {sections.map((s, i) => <li key={i}><a href={`#sg-${i}`} className="hover:text-primary">{s.heading}</a></li>)}
+          </ol>
+        </nav>
         {sections.map((s, i) => (
-          <div key={i} className="rounded-lg border bg-card p-4">
-            <h3 className="font-semibold text-secondary">{s.heading}</h3>
-            <p className="mt-1 text-sm text-muted-foreground">{s.summary}</p>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
-              {s.key_points?.map((p, j) => <li key={j}>{p}</li>)}
-            </ul>
-          </div>
+          <section id={`sg-${i}`} key={i} className="rounded-lg border bg-card p-4">
+            <h3 className="flex items-center gap-2 text-base font-semibold text-secondary">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs text-primary">{i + 1}</span>
+              {s.heading}
+            </h3>
+            {s.summary && <p className="mt-2 text-[15px] leading-7 text-foreground/90">{s.summary}</p>}
+            {s.points.length > 0 && (
+              <ul className="mt-3 list-disc space-y-1.5 pl-5 text-[15px] leading-7">
+                {s.points.map((p, j) => <li key={j}>{p}</li>)}
+              </ul>
+            )}
+          </section>
         ))}
       </div>
     );
@@ -1154,18 +1182,22 @@ function RenderResult({ mode, content }: { mode: Mode; content: unknown }) {
   if (mode === "summary") {
     return (
       <div className="space-y-4">
-        <p className="text-sm leading-relaxed">{String(c.summary ?? "")}</p>
+        <p className="text-[15px] leading-7">{String(c.summary ?? "")}</p>
         <div>
           <div className="text-xs font-semibold uppercase text-muted-foreground">Takeaways</div>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
-            {((c.takeaways as string[]) ?? []).map((t, i) => <li key={i}>{t}</li>)}
+          <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[15px] leading-7">
+            {toList(c.takeaways).map((t, i) => <li key={i}>{t}</li>)}
           </ul>
         </div>
       </div>
     );
   }
   if (mode === "notes") {
-    return <pre className="whitespace-pre-wrap text-sm leading-relaxed">{String(c.markdown ?? "")}</pre>;
+    return (
+      <div className="text-[15px] leading-7 [&_.prose]:text-[15px]">
+        <MarkdownMessage text={String(c.markdown ?? c.notes ?? "")} />
+      </div>
+    );
   }
   if (mode === "quiz") {
     const qs = (c.questions as Array<{ q: string; type: string; choices?: string[]; answer: string; explanation: string }>) ?? [];

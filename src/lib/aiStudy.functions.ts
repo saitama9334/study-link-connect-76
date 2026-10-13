@@ -56,12 +56,20 @@ export const generateStudyContent = createServerFn({ method: "POST" })
     if (!res.ok) throw new Error(`AI error: ${res.status}`);
 
     const json = await res.json();
-    const raw = json?.choices?.[0]?.message?.content ?? "{}";
+    const raw = String(json?.choices?.[0]?.message?.content ?? "{}")
+      .trim()
+      .replace(/^```(?:json)?\s*/i, "")
+      .replace(/```\s*$/, "");
     let parsed: unknown;
     try {
       parsed = JSON.parse(raw);
     } catch {
-      parsed = { raw };
+      const m = raw.match(/\{[\s\S]*\}/);
+      try {
+        parsed = m ? JSON.parse(m[0]) : { raw };
+      } catch {
+        parsed = { raw };
+      }
     }
 
     const { data: saved, error } = await context.supabase

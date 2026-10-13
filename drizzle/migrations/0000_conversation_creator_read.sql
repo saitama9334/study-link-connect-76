@@ -1,0 +1,1 @@
+CREATE POLICY "Creator reads own conversation" ON public.conversations FOR SELECT TO authenticated USING (created_by = auth.uid());
