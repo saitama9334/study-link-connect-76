@@ -32,6 +32,8 @@ import { Route as AuthenticatedAppMessagesRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAppProfileRouteImport } from './routes/_authenticated/_app/profile'
 import { Route as AuthenticatedAppProgressRouteImport } from './routes/_authenticated/_app/progress'
 import { Route as AuthenticatedAppSettingsRouteImport } from './routes/_authenticated/_app/settings'
+import { Route as AuthenticatedAppStudyBuddyRouteImport } from './routes/_authenticated/_app/study-buddy'
+import { Route as AuthenticatedAppStudyPlanRouteImport } from './routes/_authenticated/_app/study-plan'
 import { Route as AuthenticatedAppStudyToolsRouteImport } from './routes/_authenticated/_app/study-tools'
 import { Route as AuthenticatedAppChatIndexRouteImport } from './routes/_authenticated/_app/chat.index'
 import { Route as AuthenticatedAppChatThreadIdRouteImport } from './routes/_authenticated/_app/chat.$threadId'
@@ -158,6 +160,18 @@ const AuthenticatedAppSettingsRoute =
     path: '/settings',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppStudyBuddyRoute =
+  AuthenticatedAppStudyBuddyRouteImport.update({
+    id: '/study-buddy',
+    path: '/study-buddy',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppStudyPlanRoute =
+  AuthenticatedAppStudyPlanRouteImport.update({
+    id: '/study-plan',
+    path: '/study-plan',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppStudyToolsRoute =
   AuthenticatedAppStudyToolsRouteImport.update({
     id: '/study-tools',
@@ -199,6 +213,8 @@ export interface FileRoutesByFullPath {
   '/profile': typeof AuthenticatedAppProfileRoute
   '/progress': typeof AuthenticatedAppProgressRoute
   '/settings': typeof AuthenticatedAppSettingsRoute
+  '/study-buddy': typeof AuthenticatedAppStudyBuddyRoute
+  '/study-plan': typeof AuthenticatedAppStudyPlanRoute
   '/study-tools': typeof AuthenticatedAppStudyToolsRoute
   '/chat/$threadId': typeof AuthenticatedAppChatThreadIdRoute
   '/chat/': typeof AuthenticatedAppChatIndexRoute
@@ -224,6 +240,8 @@ export interface FileRoutesByTo {
   '/profile': typeof AuthenticatedAppProfileRoute
   '/progress': typeof AuthenticatedAppProgressRoute
   '/settings': typeof AuthenticatedAppSettingsRoute
+  '/study-buddy': typeof AuthenticatedAppStudyBuddyRoute
+  '/study-plan': typeof AuthenticatedAppStudyPlanRoute
   '/study-tools': typeof AuthenticatedAppStudyToolsRoute
   '/chat/$threadId': typeof AuthenticatedAppChatThreadIdRoute
   '/chat': typeof AuthenticatedAppChatIndexRoute
@@ -253,6 +271,8 @@ export interface FileRoutesById {
   '/_authenticated/_app/profile': typeof AuthenticatedAppProfileRoute
   '/_authenticated/_app/progress': typeof AuthenticatedAppProgressRoute
   '/_authenticated/_app/settings': typeof AuthenticatedAppSettingsRoute
+  '/_authenticated/_app/study-buddy': typeof AuthenticatedAppStudyBuddyRoute
+  '/_authenticated/_app/study-plan': typeof AuthenticatedAppStudyPlanRoute
   '/_authenticated/_app/study-tools': typeof AuthenticatedAppStudyToolsRoute
   '/_authenticated/_app/chat/$threadId': typeof AuthenticatedAppChatThreadIdRoute
   '/_authenticated/_app/chat/': typeof AuthenticatedAppChatIndexRoute
@@ -281,6 +301,8 @@ export interface FileRouteTypes {
     | '/profile'
     | '/progress'
     | '/settings'
+    | '/study-buddy'
+    | '/study-plan'
     | '/study-tools'
     | '/chat/$threadId'
     | '/chat/'
@@ -306,6 +328,8 @@ export interface FileRouteTypes {
     | '/profile'
     | '/progress'
     | '/settings'
+    | '/study-buddy'
+    | '/study-plan'
     | '/study-tools'
     | '/chat/$threadId'
     | '/chat'
@@ -334,6 +358,8 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/profile'
     | '/_authenticated/_app/progress'
     | '/_authenticated/_app/settings'
+    | '/_authenticated/_app/study-buddy'
+    | '/_authenticated/_app/study-plan'
     | '/_authenticated/_app/study-tools'
     | '/_authenticated/_app/chat/$threadId'
     | '/_authenticated/_app/chat/'
@@ -517,6 +543,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppSettingsRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/_app/study-buddy': {
+      id: '/_authenticated/_app/study-buddy'
+      path: '/study-buddy'
+      fullPath: '/study-buddy'
+      preLoaderRoute: typeof AuthenticatedAppStudyBuddyRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/_app/study-plan': {
+      id: '/_authenticated/_app/study-plan'
+      path: '/study-plan'
+      fullPath: '/study-plan'
+      preLoaderRoute: typeof AuthenticatedAppStudyPlanRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/_app/study-tools': {
       id: '/_authenticated/_app/study-tools'
       path: '/study-tools'
@@ -564,6 +604,8 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppProfileRoute: typeof AuthenticatedAppProfileRoute
   AuthenticatedAppProgressRoute: typeof AuthenticatedAppProgressRoute
   AuthenticatedAppSettingsRoute: typeof AuthenticatedAppSettingsRoute
+  AuthenticatedAppStudyBuddyRoute: typeof AuthenticatedAppStudyBuddyRoute
+  AuthenticatedAppStudyPlanRoute: typeof AuthenticatedAppStudyPlanRoute
   AuthenticatedAppStudyToolsRoute: typeof AuthenticatedAppStudyToolsRoute
 }
 
@@ -577,6 +619,8 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppProfileRoute: AuthenticatedAppProfileRoute,
   AuthenticatedAppProgressRoute: AuthenticatedAppProgressRoute,
   AuthenticatedAppSettingsRoute: AuthenticatedAppSettingsRoute,
+  AuthenticatedAppStudyBuddyRoute: AuthenticatedAppStudyBuddyRoute,
+  AuthenticatedAppStudyPlanRoute: AuthenticatedAppStudyPlanRoute,
   AuthenticatedAppStudyToolsRoute: AuthenticatedAppStudyToolsRoute,
 }
 
