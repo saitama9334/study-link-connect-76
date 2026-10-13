@@ -513,6 +513,11 @@ export type Database = {
       profile_directory: {
         Row: {
           avatar_url: string | null
+          buddy_availability: string[]
+          buddy_listed: boolean
+          buddy_note: string | null
+          buddy_subjects: string[]
+          buddy_time_zone: string | null
           created_at: string
           display_name: string | null
           id: string
@@ -520,6 +525,11 @@ export type Database = {
         }
         Insert: {
           avatar_url?: string | null
+          buddy_availability?: string[]
+          buddy_listed?: boolean
+          buddy_note?: string | null
+          buddy_subjects?: string[]
+          buddy_time_zone?: string | null
           created_at?: string
           display_name?: string | null
           id: string
@@ -527,6 +537,11 @@ export type Database = {
         }
         Update: {
           avatar_url?: string | null
+          buddy_availability?: string[]
+          buddy_listed?: boolean
+          buddy_note?: string | null
+          buddy_subjects?: string[]
+          buddy_time_zone?: string | null
           created_at?: string
           display_name?: string | null
           id?: string
@@ -680,6 +695,42 @@ export type Database = {
           target_date?: string | null
           target_minutes?: number
           title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      study_plans: {
+        Row: {
+          created_at: string
+          deadline: string | null
+          goal: string | null
+          id: string
+          source_progress: Json
+          title: string
+          topics: string[]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          deadline?: string | null
+          goal?: string | null
+          id?: string
+          source_progress?: Json
+          title: string
+          topics?: string[]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          deadline?: string | null
+          goal?: string | null
+          id?: string
+          source_progress?: Json
+          title?: string
+          topics?: string[]
           updated_at?: string
           user_id?: string
         }
