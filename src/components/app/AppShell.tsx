@@ -12,6 +12,8 @@ const nav = [
   { to: "/messages", label: "Messages", icon: MessageSquare },
   { to: "/library", label: "My Library", icon: Library },
   { to: "/study-tools", label: "Study Tools", icon: Sparkles },
+  { to: "/study-plan", label: "Study Plan", icon: Target },
+  { to: "/study-buddy", label: "Study Buddy", icon: Users },
   { to: "/activity", label: "Activity", icon: Activity },
   { to: "/progress", label: "Progress", icon: LineChart },
   { to: "/profile", label: "Profile", icon: User },
