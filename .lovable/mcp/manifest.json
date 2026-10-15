@@ -190,6 +190,40 @@
           }
         },
         "outputSchema": null
+      },
+      {
+        "name": "list_study_outputs",
+        "title": "List generated study materials",
+        "description": "List the signed-in user's AI-generated Study Tools materials (study guides, quizzes, flashcards, notes, summaries).",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "mode": {
+              "description": "Only return this kind of material.",
+              "type": "string",
+              "enum": [
+                "study_guide",
+                "quiz",
+                "flashcards",
+                "notes",
+                "summary"
+              ]
+            },
+            "limit": {
+              "description": "Max results, default 20.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          }
+        },
+        "outputSchema": null
       }
     ]
   }
