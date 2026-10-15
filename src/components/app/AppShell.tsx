@@ -1,5 +1,5 @@
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
-import { GraduationCap, LayoutDashboard, Compass, MessageSquare, Library, LineChart, User, Settings, LogOut, Activity, Sparkles } from "lucide-react";
+import { GraduationCap, LayoutDashboard, Compass, MessageSquare, Library, LineChart, User, Settings, LogOut, Activity, Sparkles, Target, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
