@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -151,7 +151,7 @@ function StudyBuddyPage() {
                 {b.buddy_time_zone && <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><Globe className="h-3 w-3" />{b.buddy_time_zone}</div>}
                 {b.buddy_note && <p className="text-sm">{b.buddy_note}</p>}
                 <Button asChild size="sm" className="mt-auto">
-                  <Link to="/messages" search={{ user: b.id }}><MessageSquare className="mr-2 h-4 w-4" />Connect</Link>
+                  <a href={`/messages?user=${b.id}`}><MessageSquare className="mr-2 h-4 w-4" />Connect</a>
                 </Button>
               </Card>
             ))}

@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -96,9 +96,9 @@ function DiscoverPage() {
                 <div className="text-xs text-muted-foreground">Joined {new Date(p.created_at).toLocaleDateString()}</div>
               </div>
               <Button asChild size="sm" className="w-full">
-                <Link to="/messages" search={{ user: p.id }}>
+                <a href={`/messages?user=${p.id}`}>
                   <MessageSquare className="mr-2 h-4 w-4" /> Message
-                </Link>
+                </a>
               </Button>
             </Card>
           ))}
