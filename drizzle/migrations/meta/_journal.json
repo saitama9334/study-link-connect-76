@@ -15,6 +15,13 @@
       "when": 1791924906406,
       "tag": "0001_study_plans_and_buddy",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792272457754,
+      "tag": "0002_profile_directory_opt_in",
+      "breakpoints": true
     }
   ]
 }

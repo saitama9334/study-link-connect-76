@@ -843,6 +843,7 @@ export type Database = {
         Args: { _item: string; _user: string }
         Returns: boolean
       }
+      can_see_profile: { Args: { _target: string }; Returns: boolean }
       can_view_item: {
         Args: { _item: string; _user: string }
         Returns: boolean
