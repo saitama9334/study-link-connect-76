@@ -702,6 +702,8 @@ export type Database = {
       }
       study_plans: {
         Row: {
+          ai_plan: Json | null
+          completed_tasks: string[]
           created_at: string
           deadline: string | null
           goal: string | null
@@ -713,6 +715,8 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          ai_plan?: Json | null
+          completed_tasks?: string[]
           created_at?: string
           deadline?: string | null
           goal?: string | null
@@ -724,6 +728,8 @@ export type Database = {
           user_id: string
         }
         Update: {
+          ai_plan?: Json | null
+          completed_tasks?: string[]
           created_at?: string
           deadline?: string | null
           goal?: string | null
