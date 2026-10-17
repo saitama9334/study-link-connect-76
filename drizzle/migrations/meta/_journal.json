@@ -22,6 +22,13 @@
       "when": 1792272457754,
       "tag": "0002_profile_directory_opt_in",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1792272744951,
+      "tag": "0003_study_plan_ai_schedule",
+      "breakpoints": true
     }
   ]
 }
