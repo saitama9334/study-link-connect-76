@@ -4,12 +4,13 @@ import { useServerFn } from "@tanstack/react-start";
 import { generatePlanAssistant, type AiPlan } from "@/lib/studyPlan.functions";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { Slider } from "@/components/ui/slider";
+import { extractionScore, sourcePercent, planPercent } from "@/lib/studyPlanProgress";
 import { BookOpen, CalendarDays, Check, Loader2, Plus, Trash2, Wand2, X } from "lucide-react";
 import { toast } from "sonner";
 
@@ -40,31 +41,6 @@ export const Route = createFileRoute("/_authenticated/_app/study-plan")({
 
 type Src = Source & { ingestion_status: string; chars: number };
 
-export function extractionScore(s: Pick<Src, "ingestion_status" | "chars"> | undefined): number {
-  if (!s) return 0;
-  if (s.ingestion_status === "completed") return s.chars > 0 ? 100 : 80;
-  if (s.ingestion_status === "processing") return 50;
-  if (s.ingestion_status === "queued") return 20;
-  return 0;
-}
-
-export function planPercent(
-  plan: Pick<Plan, "source_progress"> & { ai_plan?: AiPlan | null; completed_tasks?: string[] },
-  srcMap?: Map<string, Pick<Src, "ingestion_status" | "chars">>,
-): number {
-  const ids = Object.keys(plan.source_progress ?? {});
-  const parts: number[] = [];
-  if (ids.length) {
-    const studied = ids.reduce((a, id) => a + (plan.source_progress[id] ?? 0), 0) / ids.length;
-    parts.push(studied);
-    if (srcMap) parts.push(ids.reduce((a, id) => a + extractionScore(srcMap.get(id)), 0) / ids.length);
-  }
-  const total = plan.ai_plan?.days.reduce((a, d) => a + d.tasks.length, 0) ?? 0;
-  if (total) parts.push(((plan.completed_tasks?.length ?? 0) / total) * 100);
-  if (!parts.length) return 0;
-  return Math.round(parts.reduce((a, b) => a + b, 0) / parts.length);
-}
-
 function StudyPlanPage() {
   const qc = useQueryClient();
   const [userId, setUserId] = useState<string | null>(null);
@@ -88,7 +64,7 @@ function StudyPlanPage() {
       return (data ?? []).map((d) => ({ id: d.id, title: d.title, type: d.type, ingestion_status: d.ingestion_status, chars: d.pdf_text?.length ?? 0 })) as Src[];
     },
     // Keep progress live while any source is still extracting
-    refetchInterval: (q) => ((q.state.data as Src[] | undefined)?.some((s) => s.ingestion_status === "queued" || s.ingestion_status === "processing") ? 4000 : false),
+    refetchInterval: 4000,
   });
   const sources = sourcesQ.data ?? [];
   const sourceMap = useMemo(() => new Map(sources.map((s) => [s.id, s])), [sources]);
@@ -117,7 +93,7 @@ function StudyPlanPage() {
   });
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-4 md:p-8">
+    <div className="mx-auto w-full min-w-0 max-w-5xl space-y-6 p-4 md:p-8">
       <div>
         <h1 className="text-3xl font-semibold tracking-tight text-secondary">Study Plan</h1>
         <p className="mt-1 text-sm text-muted-foreground">Set a goal and deadline, pick sources from My Library, and let the assistant split it into daily chunks.</p>
@@ -173,10 +149,10 @@ function PlanCard({ plan: p, sources, sourceMap, onPatch, onDelete, onRefresh }:
   const setProgress = (sid: string, v: number) => onPatch({ source_progress: { ...p.source_progress, [sid]: v } });
 
   return (
-    <Card className="space-y-5 p-5">
-      <div className="flex items-start justify-between gap-4">
+    <section className="min-w-0 space-y-5 border-t pt-6">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
         <div className="min-w-0">
-          <h2 className="text-lg font-semibold text-secondary">{p.title}</h2>
+          <h2 className="break-words text-lg font-semibold text-secondary">{p.title}</h2>
           {p.goal && <p className="mt-1 text-sm text-muted-foreground">{p.goal}</p>}
           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
             {p.deadline && (
@@ -187,7 +163,7 @@ function PlanCard({ plan: p, sources, sourceMap, onPatch, onDelete, onRefresh }:
             )}
             {p.topics.map((t) => (
               <Badge key={t} variant="outline" className="gap-1">{t}
-                <button aria-label={`Remove ${t}`} onClick={() => onPatch({ topics: p.topics.filter((x) => x !== t) })}><X className="h-3 w-3" /></button>
+                <Button size="icon" variant="ghost" className="h-5 w-5 shrink-0" aria-label={`Remove ${t}`} onClick={() => onPatch({ topics: p.topics.filter((x) => x !== t) })}><X className="h-3 w-3" /></Button>
               </Badge>
             ))}
           </div>
@@ -198,20 +174,20 @@ function PlanCard({ plan: p, sources, sourceMap, onPatch, onDelete, onRefresh }:
       <div>
         <div className="mb-1 flex justify-between text-xs text-muted-foreground"><span>Overall progress</span><span>{pct}%</span></div>
         <Progress value={pct} />
-        <p className="mt-1 text-[11px] text-muted-foreground">Combines text extracted from your sources, how far you've studied each one, and daily tasks ticked off.</p>
+        
       </div>
 
       <div className="space-y-3">
         <h3 className="text-sm font-semibold text-secondary">Sources</h3>
         {Object.keys(p.source_progress).length === 0 && <p className="text-xs text-muted-foreground">No sources yet — add some from My Library below.</p>}
-        {Object.entries(p.source_progress).map(([sid, val]) => {
+        {Object.entries(p.source_progress).map(([sid]) => {
           const s = sourceMap.get(sid);
           const st = statusLabel(s);
           return (
-            <div key={sid} className="rounded-lg border p-3">
-              <div className="flex items-center gap-2">
+            <div key={sid} className="min-w-0 rounded-lg border p-3">
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-medium text-secondary">{s?.title ?? "Removed source"}</div>
+                  <div className="break-words text-sm font-medium text-secondary">{s?.title ?? "Removed source"}</div>
                   <div className={`flex items-center gap-1 text-[11px] ${st.cls}`}>
                     {s?.ingestion_status === "processing" && <Loader2 className="h-3 w-3 animate-spin" />}{st.text}
                   </div>
@@ -220,13 +196,13 @@ function PlanCard({ plan: p, sources, sourceMap, onPatch, onDelete, onRefresh }:
                   const next = { ...p.source_progress }; delete next[sid]; onPatch({ source_progress: next });
                 }}><X className="h-4 w-4" /></Button>
               </div>
-              <div className="mt-2 grid grid-cols-[70px_1fr_40px] items-center gap-2 text-[11px] text-muted-foreground">
-                <span>Extracted</span><Progress value={extractionScore(s)} className="h-1.5" /><span className="text-right tabular-nums">{extractionScore(s)}%</span>
-                <span>Studied</span>
-                <input type="range" min={0} max={100} step={5} defaultValue={val} className="w-full accent-[hsl(var(--primary))]" aria-label="Studied"
-                  onPointerUp={(e) => setProgress(sid, Number((e.target as HTMLInputElement).value))}
-                  onKeyUp={(e) => setProgress(sid, Number((e.target as HTMLInputElement).value))} />
-                <span className="text-right tabular-nums">{val}%</span>
+              <div className="mt-3 min-w-0 space-y-3 text-xs text-muted-foreground">
+                <div>
+                  <div className="mb-2 flex justify-between gap-2"><span>Extracted</span><span className="tabular-nums">{extractionScore(s)}%</span></div>
+                  <Progress value={extractionScore(s)} className="h-1.5" />
+                </div>
+                <SourceSlider value={sourcePercent(p, sid, s)} title={s?.title ?? "Removed source"}
+                  onCommit={(value) => setProgress(sid, value)} />
               </div>
             </div>
           );
@@ -240,8 +216,8 @@ function PlanCard({ plan: p, sources, sourceMap, onPatch, onDelete, onRefresh }:
         )}
       </div>
 
-      <div className="space-y-3 rounded-xl border bg-muted/30 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="min-w-0 space-y-4 border-t pt-5">
+        <div className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
           <h3 className="flex items-center gap-2 text-sm font-semibold text-secondary"><Wand2 className="h-4 w-4 text-primary" /> Plan assistant</h3>
           <Button size="sm" onClick={askAi} disabled={aiBusy}>
             {aiBusy ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : <Wand2 className="mr-2 h-3.5 w-3.5" />}
@@ -252,7 +228,7 @@ function PlanCard({ plan: p, sources, sourceMap, onPatch, onDelete, onRefresh }:
         {aiBusy && <p className="text-xs text-muted-foreground">Reading your library and planning… this can take up to a minute.</p>}
         {ai && (
           <>
-            <p className="text-sm text-secondary">{ai.summary}</p>
+            <p className="break-words text-sm text-secondary">{ai.summary}</p>
             {ai.topics.length > 0 && (
               <div>
                 <div className="mb-1 text-xs font-medium text-muted-foreground">Suggested topics</div>
@@ -260,10 +236,10 @@ function PlanCard({ plan: p, sources, sourceMap, onPatch, onDelete, onRefresh }:
                   {ai.topics.map((t) => {
                     const has = p.topics.includes(t);
                     return (
-                      <button key={t} disabled={has} onClick={() => onPatch({ topics: [...p.topics, t].slice(0, 20) })}
-                        className="rounded-full border px-2.5 py-0.5 text-xs transition-colors hover:border-primary disabled:opacity-50">
-                        {has ? <Check className="mr-1 inline h-3 w-3" /> : <Plus className="mr-1 inline h-3 w-3" />}{t}
-                      </button>
+                      <Button variant="outline" key={t} disabled={has} onClick={() => onPatch({ topics: [...p.topics, t].slice(0, 20) })}
+                        className="h-auto max-w-full whitespace-normal break-words px-2.5 py-1 text-left text-xs">
+                        {has ? <Check className="h-3 w-3 shrink-0" /> : <Plus className="h-3 w-3 shrink-0" />}{t}
+                      </Button>
                     );
                   })}
                 </div>
@@ -276,9 +252,9 @@ function PlanCard({ plan: p, sources, sourceMap, onPatch, onDelete, onRefresh }:
                   {ai.recommended.map((r) => {
                     const tracked = r.sourceId in p.source_progress;
                     return (
-                      <li key={r.sourceId} className="flex items-center gap-2 text-sm">
+                      <li key={r.sourceId} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 text-sm">
                         <BookOpen className="h-3.5 w-3.5 shrink-0 text-primary" />
-                        <span className="min-w-0 flex-1"><span className="font-medium text-secondary">{sourceMap.get(r.sourceId)?.title ?? "Source"}</span> <span className="text-xs text-muted-foreground">— {r.reason}</span></span>
+                        <span className="min-w-0 break-words"><span className="font-medium text-secondary">{sourceMap.get(r.sourceId)?.title ?? "Source"}</span> <span className="text-xs text-muted-foreground">— {r.reason}</span></span>
                         <Button size="sm" variant="outline" disabled={tracked} onClick={() => setProgress(r.sourceId, 0)}>{tracked ? "Added" : "Add"}</Button>
                       </li>
                     );
@@ -290,8 +266,8 @@ function PlanCard({ plan: p, sources, sourceMap, onPatch, onDelete, onRefresh }:
               <div className="text-xs font-medium text-muted-foreground">Daily chunks</div>
               {ai.days.map((d) => (
                 <div key={d.day} className={`rounded-lg border bg-background p-3 ${d.date === todayStr ? "border-primary" : ""}`}>
-                  <div className="mb-1.5 flex items-center justify-between text-xs">
-                    <span className="font-semibold text-secondary">Day {d.day} · {d.focus}</span>
+                  <div className="mb-3 grid min-w-0 gap-1 text-xs sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-3">
+                    <span className="min-w-0 break-words font-semibold text-secondary">Day {d.day} · {d.focus}</span>
                     <span className="text-muted-foreground">{d.date === todayStr ? "Today" : new Date(d.date).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</span>
                   </div>
                   <ul className="space-y-1">
@@ -299,11 +275,11 @@ function PlanCard({ plan: p, sources, sourceMap, onPatch, onDelete, onRefresh }:
                       const isDone = done.has(t.id);
                       return (
                         <li key={t.id}>
-                          <label className="flex cursor-pointer items-start gap-2 text-sm">
-                            <input type="checkbox" className="mt-1 accent-[hsl(var(--primary))]" checked={isDone}
+                          <label className="grid grid-cols-[auto_minmax(0,1fr)] cursor-pointer items-start gap-3 text-sm">
+                            <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-primary" checked={isDone}
                               onChange={() => onPatch({ completed_tasks: isDone ? [...done].filter((x) => x !== t.id) : [...done, t.id] })} />
-                            <span className={isDone ? "text-muted-foreground line-through" : "text-secondary"}>
-                              {t.text} <span className="text-xs text-muted-foreground">· {t.minutes} min{t.sourceId && sourceMap.get(t.sourceId) ? ` · ${sourceMap.get(t.sourceId)!.title}` : ""}</span>
+                            <span className={`min-w-0 break-words ${isDone ? "text-muted-foreground line-through" : "text-secondary"}`}>
+                              {t.text} <span className="text-xs text-muted-foreground">· {t.minutes} min{t.sourceId && sourceMap.get(t.sourceId) ? ` · ${sourceMap.get(t.sourceId)?.title}` : ""}</span>
                             </span>
                           </label>
                         </li>
@@ -316,7 +292,7 @@ function PlanCard({ plan: p, sources, sourceMap, onPatch, onDelete, onRefresh }:
           </>
         )}
       </div>
-    </Card>
+    </section>
   );
 }
 
@@ -347,30 +323,42 @@ function NewPlan({ userId, sources, onCreated }: { userId: string | null; source
   }
 
   return (
-    <Card className="grid gap-3 p-5 md:grid-cols-2">
+    <div className="grid min-w-0 gap-3 sm:grid-cols-2">
       <Input placeholder="Plan name, e.g. Biology final" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} />
       <Input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} aria-label="Deadline" />
-      <Textarea placeholder="Goal, e.g. Score 80%+ on the final" value={goal} onChange={(e) => setGoal(e.target.value)} rows={2} className="md:col-span-2" />
-      <Input placeholder="Topics, comma separated" value={topics} onChange={(e) => setTopics(e.target.value)} className="md:col-span-2" />
+      <Textarea placeholder="Goal, e.g. Score 80%+ on the final" value={goal} onChange={(e) => setGoal(e.target.value)} rows={2} className="sm:col-span-2" />
+      <Input placeholder="Topics, comma separated" value={topics} onChange={(e) => setTopics(e.target.value)} className="sm:col-span-2" />
       {sources.length > 0 && (
-        <div className="md:col-span-2">
+        <div className="sm:col-span-2">
           <div className="mb-1.5 text-xs font-medium text-muted-foreground">Sources from My Library</div>
-          <div className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto">
+          <div className="grid min-w-0 gap-2 sm:grid-cols-2">
             {sources.map((s) => {
               const on = picked.includes(s.id);
               return (
-                <button key={s.id} type="button" onClick={() => setPicked(on ? picked.filter((x) => x !== s.id) : [...picked, s.id])}
-                  className={`max-w-[220px] truncate rounded-full border px-2.5 py-0.5 text-xs transition-colors ${on ? "border-primary bg-primary/10 text-primary" : "hover:border-primary"}`}>
-                  {s.title}
-                </button>
+                <Button key={s.id} type="button" variant="outline" aria-pressed={on} onClick={() => setPicked(on ? picked.filter((x) => x !== s.id) : [...picked, s.id])}
+                  className={`h-auto min-h-11 w-full min-w-0 justify-start whitespace-normal text-left text-xs ${on ? "border-primary bg-primary/10 text-primary" : ""}`}>
+                  {on ? <Check className="h-4 w-4 shrink-0" /> : <Plus className="h-4 w-4 shrink-0" />}<span className="min-w-0 break-words">{s.title}</span>
+                </Button>
               );
             })}
           </div>
         </div>
       )}
-      <Button onClick={create} disabled={busy || !title.trim()} className="md:col-span-2 md:justify-self-end">
+      <Button onClick={create} disabled={busy || !title.trim()} className="sm:col-span-2 sm:justify-self-end">
         {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />} Create plan
       </Button>
-    </Card>
+    </div>
+  );
+}
+
+function SourceSlider({ value, title, onCommit }: { value: number; title: string; onCommit: (value: number) => void }) {
+  const [draft, setDraft] = useState<number | null>(null);
+  return (
+    <div className="min-w-0">
+      <div className="flex justify-between gap-2"><span>Source progress</span><span className="tabular-nums">{draft ?? value}%</span></div>
+      <Slider aria-label={`Progress for ${title}`} min={0} max={100} step={1} value={[draft ?? value]} className="h-10"
+        onValueChange={(values) => setDraft(values[0] ?? value)}
+        onValueCommit={(values) => { onCommit(values[0] ?? value); setDraft(null); }} />
+    </div>
   );
 }

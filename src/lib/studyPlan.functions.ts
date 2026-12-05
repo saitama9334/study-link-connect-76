@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { sourcePercent } from "./studyPlanProgress";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 export type AiPlan = {
@@ -64,12 +65,16 @@ export const generatePlanAssistant = createServerFn({ method: "POST" })
 
     const { data: plan, error } = await sb.from("study_plans").select("*").eq("id", data.planId).maybeSingle();
     if (error || !plan) throw new Error("Plan not found");
-    const { data: items } = await sb
+    const { data: items, error: itemsError } = await sb
       .from("library_items")
       .select("id,title,type,tags,pdf_text,ingestion_status")
       .eq("user_id", context.userId)
       .order("created_at", { ascending: false })
       .limit(40);
+
+    if (itemsError) throw new Error(itemsError.message);
+    const tracked = (plan.source_progress ?? {}) as Record<string, number>;
+    const progressPlan = { source_progress: tracked, ai_plan: plan.ai_plan as AiPlan | null, completed_tasks: plan.completed_tasks ?? [] };
 
     const today = new Date();
     const deadline = plan.deadline ? new Date(plan.deadline) : null;
@@ -78,7 +83,7 @@ export const generatePlanAssistant = createServerFn({ method: "POST" })
       : 7;
 
     const library = (items ?? [])
-      .map((i) => `- id=${i.id} | ${i.type} | "${i.title}" | tags: ${(i.tags ?? []).join(", ")} | excerpt: ${(i.pdf_text ?? "").slice(0, 400).replace(/\s+/g, " ")}`)
+      .map((i) => `- id=${i.id} | ${i.type} | "${i.title}" | tags: ${(i.tags ?? []).join(", ")} | selected: ${i.id in tracked} | extraction: ${i.ingestion_status} | extracted characters: ${i.pdf_text?.length ?? 0} | progress: ${sourcePercent(progressPlan, i.id, { ingestion_status: i.ingestion_status, chars: i.pdf_text?.length ?? 0 })}% | excerpt: ${(i.pdf_text ?? "").slice(0, 400).replace(/\s+/g, " ")}`)
       .join("\n");
 
     const prompt = `Build a study plan.
@@ -89,6 +94,8 @@ DAYS AVAILABLE: ${daysAvail} (day 1 is today)
 
 LIBRARY SOURCES:
 ${library || "(empty)"}
+
+Prioritize selected sources for daily tasks. Source progress includes extraction readiness: extracted text is not evidence that the student has read or mastered it. Do not tell the student they have studied halfway merely because a source is 50% ready. Use extraction status to schedule source preparation when text is not ready. Recommend unselected library sources separately rather than assigning them unless needed.
 
 Return: a 1-2 sentence summary; 4-10 topics to cover; exactly ${daysAvail} days, each with a short focus and 2-4 bite-sized tasks (15-60 minutes) — set sourceId to a library id from the list when a task uses it, else null; and up to 5 recommended library sources (only ids from the list) with a one-line reason. Never invent ids.`;
 

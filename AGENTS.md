@@ -1,0 +1,2 @@
+# Project architecture
+- Keep Study Plan extraction, source-task and overall progress calculations in a browser-safe shared module used by the page and assistant, so both use identical progress rules without persisting extraction as study completion.
